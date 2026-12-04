@@ -1,0 +1,127 @@
+export const NOW = '01:48';
+
+export const SHIFT = {
+  name: 'Plantão noturno',
+  window: '19h às 07h',
+  date: '1 de dezembro',
+  dateShort: '01/12',
+};
+
+export const USER = {
+  name: 'Enf. Ana Lima',
+  role: 'Enfermeira designada',
+  coren: '123456',
+};
+
+export const WARDS = ['Clínica médica'];
+export const STAFF = ['Enf. Ana Lima', 'Enf. Carla', 'Téc. Bruno'];
+export const CATEGORIES = ['Medicação', 'Sinais vitais', 'Curativo', 'Mobilização', 'Exames', 'Outros'];
+export const RECORD_TYPES = ['Evolução', 'Intercorrência', 'Observação'];
+
+export const PATIENTS = [
+  {
+    id: 'p1',
+    bed: '12A',
+    name: 'Maria Souza',
+    shortName: 'M. Souza',
+    age: 68,
+    ward: 'Clínica médica',
+    nurse: 'Enf. Ana Lima',
+    alerts: ['Risco de queda', 'Diabética'],
+    summary:
+      'Pneumonia comunitária, 3º dia de antibiótico. Estável, em ar ambiente. Refere dor torácica leve ao tossir.',
+    meds: [
+      { name: 'Dipirona 1 g IV', times: ['20:00', '04:00'] },
+      { name: 'Levofloxacino 500 mg IV', times: ['22:00'] },
+    ],
+  },
+  {
+    id: 'p2',
+    bed: '12B',
+    name: 'João Prado',
+    shortName: 'J. Prado',
+    age: 54,
+    ward: 'Clínica médica',
+    nurse: 'Enf. Ana Lima',
+    alerts: ['Alergia a penicilina', 'Glicemia instável'],
+    summary:
+      'Diabetes descompensado, em ajuste de insulina. Glicemias acima de 250 mg/dl nas últimas 24 h.',
+    meds: [
+      { name: 'Insulina regular SC', times: ['22:00', '06:00'] },
+      { name: 'Omeprazol 40 mg VO', times: ['06:00'] },
+    ],
+  },
+  {
+    id: 'p3',
+    bed: '15',
+    name: 'Lúcia Teixeira',
+    shortName: 'L. Teixeira',
+    age: 81,
+    ward: 'Clínica médica',
+    nurse: 'Enf. Ana Lima',
+    alerts: ['Risco de lesão por pressão', 'Disfagia, dieta pastosa'],
+    summary: 'Sequela de AVC, acamada. Mudança de decúbito a cada 4 h. Sem queixas no plantão.',
+    meds: [
+      { name: 'Enoxaparina 40 mg SC', times: ['22:00'] },
+      { name: 'AAS 100 mg VO', times: ['08:00'] },
+    ],
+  },
+];
+
+const care = (id, patientId, title, time, responsible, category, done = false) => ({
+  id,
+  patientId,
+  title,
+  time,
+  responsible,
+  category,
+  done,
+  stepOneDone: done,
+  priority: 'normal',
+});
+
+export const CARES = [
+  care('c1', 'p1', 'Dipirona 1 g IV', '20:00', 'Enf. Ana', 'Medicação', true),
+  care('c2', 'p1', 'Pressão arterial', '23:00', 'Téc. Bruno', 'Sinais vitais'),
+  care('c3', 'p1', 'Curativo', '03:00', 'Enf. Ana', 'Curativo'),
+  care('c4', 'p1', 'Glicemia capilar', '06:00', 'Téc. Bruno', 'Exames'),
+  care('c5', 'p2', 'Insulina regular', '22:00', 'Enf. Carla', 'Medicação'),
+  care('c6', 'p2', 'Sinais vitais', '02:00', 'Téc. Bruno', 'Sinais vitais'),
+  care('c7', 'p2', 'Omeprazol 40 mg', '06:00', 'Enf. Carla', 'Medicação'),
+  care('c8', 'p3', 'Mudança de decúbito', '20:00', 'Téc. Bruno', 'Mobilização', true),
+  care('c9', 'p3', 'Mudança de decúbito', '00:00', 'Téc. Bruno', 'Mobilização', true),
+  care('c10', 'p3', 'Mudança de decúbito', '04:00', 'Téc. Bruno', 'Mobilização'),
+];
+
+export const HISTORY = [
+  {
+    id: 'h1',
+    patientId: 'p1',
+    type: 'Cuidado concluído',
+    author: 'Enf. Ana',
+    text: 'Dipirona 1 g IV',
+    time: '20:00',
+    date: '01/12',
+    current: true,
+  },
+  {
+    id: 'h2',
+    patientId: 'p1',
+    type: 'Evolução',
+    author: 'Enf. Ana Lima',
+    text: 'Noite sem intercorrências. Afebril, SpO2 95% em ar ambiente.',
+    time: '07:00',
+    date: '01/12',
+    current: false,
+  },
+  {
+    id: 'h3',
+    patientId: 'p1',
+    type: 'Intercorrência',
+    author: 'Téc. Bruno',
+    text: 'Dor torácica leve ao tossir, médico avisado.',
+    time: '22:00',
+    date: '30/11',
+    current: false,
+  },
+];

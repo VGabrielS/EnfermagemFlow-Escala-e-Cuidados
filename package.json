@@ -4,7 +4,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "tsx --watch back-end/server.ts"
+    "dev": "tsx --watch back-end/server.ts",
+    "dev:front": "vite --host 0.0.0.0 front-end",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [],
   "author": "",
@@ -18,7 +21,8 @@
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

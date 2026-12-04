@@ -1,0 +1,212 @@
+import { h } from "../utils/dom.js";
+
+import { completeCare, confirmMaterial, getState } from "../store.js";
+
+import { careState } from "../utils/care.js";
+
+import type { Care, Patient } from "../data/mock.js";
+
+import { formatDuration, minutesUntil } from "../utils/time.js";
+
+import { Button } from "../components/button.js";
+import { TagList } from "../components/tagList.js";
+import { closeModal, openModal } from "./modal.js";
+import { openPatientModal } from "./PatientModal.js";
+
+// Tipos
+
+type CareStatus = ReturnType<typeof careState>;
+
+type StepStatus = "done" | "current" | "upcoming";
+
+interface StepProps {
+  number: number;
+  title: string;
+  text: string;
+  status: StepStatus;
+  action?: Node | false | null;
+}
+
+// Etapas do cuidado
+
+function Step({
+  number,
+  title,
+  text,
+  status,
+  action,
+}: StepProps): HTMLDivElement {
+  return h(
+    "div",
+    { class: `step step--${status}` },
+
+    h("span", { class: "step__badge" }, status === "done" ? "✓" : number),
+
+    h(
+      "div",
+      { class: "step__body" },
+
+      h("p", { class: "step__title" }, title),
+
+      h("p", { class: "step__text" }, text),
+
+      action && h("div", { class: "step__action" }, action),
+    ),
+  ) as HTMLDivElement;
+}
+
+// Contagem regressiva
+
+function Countdown(care: Care, now: string, state: CareStatus): HTMLDivElement {
+  const minutes = minutesUntil(care.time, now);
+
+  const late = state === "late";
+
+  return h(
+    "div",
+    {
+      class: `countdown${late ? " countdown--late" : ""}`,
+    },
+
+    h(
+      "span",
+      { class: "countdown__label" },
+      late ? "Atrasado há" : "Tempo para aplicação",
+    ),
+
+    h("span", { class: "countdown__value" }, formatDuration(Math.abs(minutes))),
+  ) as HTMLDivElement;
+}
+
+// Modal de execução do cuidado
+
+export function openCareModal(careId: string): void {
+  openModal({
+    size: "sm",
+
+    render: () => {
+      const { cares, patients, now } = getState();
+
+      // Localiza o cuidado
+
+      const care = cares.find((c) => c.id === careId);
+
+      if (!care) {
+        return {
+          title: "Cuidado não encontrado",
+          content: [h("p", {}, "Não foi possível localizar este cuidado.")],
+        };
+      }
+
+      // Localiza o paciente
+
+      const patient = patients.find((p) => p.id === care.patientId);
+
+      if (!patient) {
+        return {
+          title: "Paciente não encontrado",
+          content: [
+            h(
+              "p",
+              {},
+              "Não foi possível localizar o paciente associado a este cuidado.",
+            ),
+          ],
+        };
+      }
+
+      // Estado atual do cuidado
+
+      const state = careState(care, now);
+
+      const done = state === "done";
+
+      return {
+        title: `Leito ${patient.bed}`,
+
+        content: [
+          // Cabeçalho do cuidado
+
+          h(
+            "div",
+            { class: "care-head" },
+
+            h("p", { class: "care-head__time" }, care.time),
+
+            h(
+              "div",
+              {},
+
+              h("p", { class: "muted-s" }, care.category),
+
+              h("p", { class: "care-head__title" }, care.title),
+
+              h(
+                "p",
+                { class: "muted-s" },
+                `${patient.name} · ${care.responsible}`,
+              ),
+            ),
+          ),
+
+          // Contagem regressiva
+
+          ...(done ? [] : [Countdown(care, now, state)]),
+
+          // Alertas do paciente
+
+          TagList(patient.alerts),
+
+          // Primeira etapa
+
+          Step({
+            number: 1,
+            title: "Separar o material",
+
+            text: "Buscar no posto ou na farmácia o material necessário para o procedimento.",
+
+            status: care.stepOneDone ? "done" : "current",
+
+            action: !care.stepOneDone
+              ? Button({
+                  label: "✓ Material separado",
+                  onClick: () => confirmMaterial(care.id),
+                })
+              : null,
+          }),
+
+          // Segunda etapa
+
+          Step({
+            number: 2,
+            title: "Aplicar no paciente",
+
+            text: `Ir ao leito ${patient.bed}, ${patient.name}. Conferir identificação na pulseira antes de realizar.`,
+
+            status: done ? "done" : care.stepOneDone ? "current" : "upcoming",
+
+            action:
+              care.stepOneDone && !done
+                ? Button({
+                    label: "✓ Concluir cuidado",
+                    onClick: () => completeCare(care.id),
+                  })
+                : null,
+          }),
+
+          // Atalho para ficha do paciente
+
+          Button({
+            label: "Ficha do paciente",
+            variant: "ghost",
+
+            onClick: () => {
+              closeModal();
+              openPatientModal(patient.id);
+            },
+          }),
+        ],
+      };
+    },
+  });
+}

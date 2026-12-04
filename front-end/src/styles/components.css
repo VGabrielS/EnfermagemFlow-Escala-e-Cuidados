@@ -1,0 +1,408 @@
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: normal;
+  white-space: nowrap;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-s);
+}
+
+.btn--primary {
+  color: #fff;
+  background: var(--c-primary);
+}
+
+.btn--secondary {
+  color: var(--c-primary);
+  background: var(--c-surface);
+  border-color: var(--c-primary);
+}
+
+.btn--ghost {
+  color: var(--c-text);
+}
+
+.btn--block {
+  width: 100%;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Form fields */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field__label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.field__required {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--c-placeholder);
+}
+
+.field__control {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: normal;
+  background-color: var(--c-surface);
+  border: 1px solid var(--c-input-border);
+  border-radius: var(--radius-s);
+}
+
+.field__control::placeholder {
+  color: var(--c-placeholder);
+}
+
+.field__control:user-invalid {
+  border-color: var(--c-danger);
+}
+
+select.field__control {
+  appearance: none;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+select.field__control:invalid {
+  color: var(--c-placeholder);
+}
+
+.field__hint {
+  font-size: 12px;
+  color: var(--c-muted);
+}
+
+.field__error {
+  font-size: 12px;
+  color: var(--c-danger);
+}
+
+/* Segmented control */
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  overflow-x: auto;
+  background: var(--c-segment);
+  border-radius: var(--radius-m);
+}
+
+.segmented--block {
+  display: flex;
+  padding: 4px;
+}
+
+.segmented__item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--c-text-2);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-s);
+}
+
+.segmented__item[aria-pressed='true'] {
+  color: #fff;
+  background: var(--c-primary);
+}
+
+.segmented__count {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Tags, dots, doses */
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 8px;
+  font-size: 11px;
+  color: var(--c-text-2);
+  background: var(--c-warning-bg);
+  border-radius: 12px;
+}
+
+.tag::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: var(--c-warning);
+  border-radius: 50%;
+}
+
+.dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-chip-border);
+  border-radius: 50%;
+}
+
+.dot--done {
+  background: var(--c-success-solid);
+  border-color: var(--c-success-solid);
+}
+
+.dot--late {
+  background: #fff;
+  border-color: #fff;
+}
+
+.dot--medication {
+  background: var(--c-warning);
+  border-color: var(--c-warning);
+}
+
+.dose {
+  padding: 4px 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--c-text-2);
+  background: var(--c-surface);
+  border: 1px solid var(--c-dose-border);
+  border-radius: var(--radius-s);
+}
+
+.dose--next {
+  color: #fff;
+  background: var(--c-primary);
+  border-color: var(--c-primary);
+}
+
+/* Care chip (schedule grid) */
+.care-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px 5px 8px;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--c-text-2);
+  background: var(--c-surface);
+  border: 1px solid var(--c-chip-border);
+  border-radius: var(--radius-pill);
+}
+
+.care-chip__title {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.care-chip__meta {
+  display: block;
+  font-size: 9px;
+}
+
+.care-chip--done {
+  color: var(--c-success-text);
+  background: var(--c-success-bg);
+  border-color: var(--c-success-border);
+}
+
+.care-chip--late {
+  color: #fff;
+  background: var(--c-danger);
+  border-color: var(--c-danger);
+}
+
+.care-chip--late .care-chip__title {
+  font-weight: 700;
+}
+
+.care-chip--medication {
+  border-color: var(--c-warning);
+}
+
+/* Care row (bed list, patient sheet) */
+.care-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--c-divider);
+}
+
+.care-row--late {
+  background: var(--c-danger-bg);
+}
+
+.care-row__time {
+  flex: none;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--c-text-2);
+}
+
+.care-row--late .care-row__time {
+  color: var(--c-danger);
+}
+
+.care-row__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.care-row__title {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.care-row--done .care-row__title {
+  color: var(--c-success-text);
+}
+
+.care-row__meta {
+  font-size: 12px;
+  color: var(--c-muted);
+}
+
+.care-row--late .care-row__meta {
+  color: var(--c-danger);
+}
+
+.care-row--compact {
+  padding: 10px 14px;
+}
+
+.care-row--compact .care-row__time {
+  font-size: 18px;
+}
+
+.care-row--compact .care-row__title {
+  font-size: 14px;
+}
+
+.care-row--compact .care-row__meta {
+  font-size: 11px;
+}
+
+.check {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  background: var(--c-surface);
+  border: 1px solid var(--c-chip-border);
+  border-radius: 50%;
+}
+
+.check--sm {
+  width: 32px;
+  height: 32px;
+}
+
+.check--done {
+  background: var(--c-success-solid);
+  border-color: var(--c-success-solid);
+  cursor: default;
+}
+
+.check--late {
+  background: var(--c-danger);
+  border-color: var(--c-danger);
+}
+
+/* Modal */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+  background: var(--c-overlay);
+}
+
+.modal {
+  width: 100%;
+  margin: auto;
+  background: var(--c-surface);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-modal);
+}
+
+.modal--sm {
+  max-width: 454px;
+}
+
+.modal--md {
+  max-width: 530px;
+}
+
+.modal--lg {
+  max-width: 568px;
+}
+
+.modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 24px;
+  font-size: 18px;
+  font-weight: 700;
+  border-bottom: 1px solid var(--c-divider);
+}
+
+.modal__close {
+  padding: 0 4px;
+  font-size: 18px;
+  font-weight: 500;
+  background: none;
+  border: 0;
+}
+
+.modal__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px 24px 24px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}

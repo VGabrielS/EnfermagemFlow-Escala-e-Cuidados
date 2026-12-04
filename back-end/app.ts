@@ -9,7 +9,7 @@ const app = express()
 app.use(express.json())
 
 // Ligação ao front-end
-app.use(cors({origin: "http://localhost:3000"}))
+app.use(cors({origin: "http://localhost:5173"}))
 
 // Rotas
 app.use("/auth", Auth)

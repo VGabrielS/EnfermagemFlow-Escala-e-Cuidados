@@ -1,0 +1,104 @@
+
+BEGIN;
+
+-- ===== Tipos enumerados =====
+CREATE TYPE turno_enum         AS ENUM ('manha', 'tarde', 'noite');
+CREATE TYPE cargo              AS ENUM ('enfermeiro', 'chefe');
+CREATE TYPE prioridade_enum    AS ENUM ('baixa', 'media', 'alta', 'urgente');
+CREATE TYPE categoria_enum     AS ENUM ('medicacao', 'curativo', 'higiene', 'monitoramento', 'outro');
+CREATE TYPE status_tarefa_enum AS ENUM ('pendente', 'em_andamento', 'concluida', 'cancelada');
+CREATE TYPE status_leito_enum  AS ENUM ('livre', 'ocupado', 'manutencao');
+
+-- ===== Função para atualizar updated_at automaticamente =====
+CREATE OR REPLACE FUNCTION set_updated_at()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.updated_at = now();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- ===== Tabelas =====
+CREATE TABLE enfermeiros (
+    id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    nome          varchar(150) NOT NULL,
+    email         varchar(255) NOT NULL UNIQUE,
+    cargo  cargo_enum NOT NULL DEFAULT 'enfermeiro',    
+    password_hash varchar(255) NOT NULL,
+    created_at    timestamptz NOT NULL DEFAULT now(),
+    updated_at    timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE alas (
+    id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    nome       varchar(100) NOT NULL UNIQUE,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE leitos (
+    id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    codigo     varchar(20) NOT NULL,
+    ala_id     uuid NOT NULL REFERENCES alas(id) ON DELETE RESTRICT,
+    status     status_leito_enum NOT NULL DEFAULT 'livre',
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (ala_id, codigo)              -- mesmo código pode existir em alas diferentes
+);
+
+CREATE TABLE pacientes (
+    id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    nome            varchar(150) NOT NULL,
+    data_nascimento date,
+    cpf             char(11) UNIQUE,
+    quadro_clinico  text,
+    pontos_atencao  text,                -- alergias, riscos, observações
+    leito_id        uuid UNIQUE REFERENCES leitos(id) ON DELETE SET NULL,  -- 1 paciente por leito
+    created_at      timestamptz NOT NULL DEFAULT now(),
+    updated_at      timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE tarefas (
+    id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tarefa         varchar(200) NOT NULL,
+    categoria      categoria_enum NOT NULL,
+    prioridade     prioridade_enum NOT NULL DEFAULT 'media',
+    procedimento   text,
+    horario_limite timestamptz,          -- data + hora (time sozinho não diz o dia)
+    status         status_tarefa_enum NOT NULL DEFAULT 'pendente',
+    paciente_id    uuid NOT NULL REFERENCES pacientes(id) ON DELETE CASCADE,
+    enfermeiro_id  uuid REFERENCES enfermeiros(id) ON DELETE SET NULL,
+    created_at     timestamptz NOT NULL DEFAULT now(),
+    updated_at     timestamptz NOT NULL DEFAULT now()
+);
+
+-- N:N enfermeiro <-> ala, por data e turno
+CREATE TABLE escalas (
+    id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    enfermeiro_id uuid NOT NULL REFERENCES enfermeiros(id) ON DELETE CASCADE,
+    ala_id        uuid NOT NULL REFERENCES alas(id) ON DELETE CASCADE,
+    data          date NOT NULL,
+    turno         turno_enum NOT NULL,
+    created_at    timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (enfermeiro_id, data, turno)  -- enfermeiro em uma só ala por turno
+);
+
+-- ===== Triggers de updated_at =====
+CREATE TRIGGER trg_enfermeiros_updated BEFORE UPDATE ON enfermeiros FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER trg_alas_updated        BEFORE UPDATE ON alas        FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER trg_leitos_updated      BEFORE UPDATE ON leitos      FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER trg_pacientes_updated   BEFORE UPDATE ON pacientes   FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER trg_tarefas_updated     BEFORE UPDATE ON tarefas     FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+
+-- ===== View útil: tarefas com paciente, leito e ala =====
+CREATE VIEW vw_tarefas_detalhadas AS
+SELECT t.id, t.tarefa, t.categoria, t.prioridade, t.status, t.horario_limite,
+       p.nome AS paciente, l.codigo AS leito, a.nome AS ala,
+       e.nome AS enfermeiro
+FROM tarefas t
+JOIN pacientes p        ON p.id = t.paciente_id
+LEFT JOIN leitos l      ON l.id = p.leito_id
+LEFT JOIN alas a        ON a.id = l.ala_id
+LEFT JOIN enfermeiros e ON e.id = t.enfermeiro_id;
+
+COMMIT;

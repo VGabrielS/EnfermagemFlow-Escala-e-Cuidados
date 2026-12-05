@@ -71,6 +71,32 @@ router.post("/login", async (req, res) => {
       return res.status(401).json({ erro: "Coren ou senha inválidos" });
     }
 
+    const plantaoResultado = await pool.query(
+      `WITH agora AS (
+         SELECT now() AT TIME ZONE 'America/Sao_Paulo' AS t
+       ),
+       ref AS (
+         SELECT
+           CASE WHEN extract(hour FROM t) BETWEEN 7 AND 18
+                THEN 'diurno'::turno_enum ELSE 'noturno'::turno_enum END AS turno,
+           CASE WHEN extract(hour FROM t) < 7
+                THEN t::date - 1 ELSE t::date END AS data
+         FROM agora
+       )
+       UPDATE escalas e
+          SET iniciado_em = COALESCE(e.iniciado_em, now())
+         FROM ref, alas a
+        WHERE e.enfermeiro_id = $1
+          AND e.data = ref.data
+          AND e.turno = ref.turno
+          AND e.encerrado_em IS NULL
+          AND a.id = e.ala_id
+       RETURNING e.id, e.turno, e.data, e.iniciado_em, a.nome AS ala`,
+      [enfermeiro.id],
+    );
+
+    const plantao = plantaoResultado.rows[0] ?? null;
+
     const secret = process.env.JWT_SECRET;
     if (!secret) {
       console.error("JWT_SECRET não definida no .env");
@@ -80,7 +106,7 @@ router.post("/login", async (req, res) => {
     const token = jwt.sign(
       { id: enfermeiro.id, cargo: enfermeiro.cargo },
       secret,
-      { expiresIn: "8h" },
+      { expiresIn: "13h" },
     );
 
     return res.status(200).json({
@@ -91,7 +117,7 @@ router.post("/login", async (req, res) => {
         email: enfermeiro.email,
         coren: enfermeiro.coren,
         cargo: enfermeiro.cargo,
-      },
+      }, plantao,
     })
 
   } catch (error) {

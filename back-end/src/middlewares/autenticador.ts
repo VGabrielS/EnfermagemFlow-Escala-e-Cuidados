@@ -6,41 +6,42 @@ export interface UsuarioToken {
   cargo: "enfermeiro" | "chefe";
 }
 
-export function autenticar(req:Request, res: Response, next: NextFunction) {
-    const header = req.headers.authorization
+export function autenticar(req: Request, res: Response, next: NextFunction) {
+  const header = req.headers.authorization;
 
-    if(!header) {
-        return res.status(401).json({erro: "Token não enviado"})
-    }
+  if (!header) {
+    return res.status(401).json({ erro: "Token não enviado" });
+  }
 
-    const [tipo, token] = header.split(" ")
+  const [tipo, token] = header.split(" ");
 
-    if(tipo !== "Bearer" || !token) {
-        return res.status(401).json( { erro: "Formato do token inválido" } )
-    }
+  if (tipo !== "Bearer" || !token) {
+    return res.status(401).json({ erro: "Formato do token inválido" });
+  }
 
-    const secret = process.env.JWT_SECRET
+  const secret = process.env.JWT_SECRET;
 
-    if(!secret) {
-        console.error("JWT_SECRET não definida no .env")
-        return res.status(500).json({ erro: "Erro de configuração do servidor" })
-    }
+  if (!secret) {
+    console.error("JWT_SECRET não definida no .env");
+    return res.status(500).json({ erro: "Erro de configuração do servidor" });
+  }
 
-    try {
-        const dados = jwt.verify(token, secret) as UsuarioToken
+  try {
+    const dados = jwt.verify(token, secret) as UsuarioToken;
 
-        res.locals.usuario = {id: dados.id, cargo: dados.cargo}
+    res.locals.usuario = { id: dados.id, cargo: dados.cargo };
 
-        return next()
-
-    } catch (erro) {
-        return res.status(401).json({ erro: "Token inválido ou expirado" })
-    }
+    return next();
+  } catch (erro) {
+    return res.status(401).json({ erro: "Token inválido ou expirado" });
+  }
 }
-/*
-export function permitirCargos(...cargos: UsuarioToken["cargo"][]){
-    return (req: Request, res: Response, next: NextFunction) => {
-    if (!req.locals.usuario) {
+
+export function permitirCargos(...cargos: UsuarioToken["cargo"][]) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const usuario = res.locals.usuario;
+
+    if (!usuario) {
       return res.status(401).json({ erro: "Não autenticado" });
     }
 
@@ -50,6 +51,4 @@ export function permitirCargos(...cargos: UsuarioToken["cargo"][]){
 
     return next();
   };
-
 }
-*/

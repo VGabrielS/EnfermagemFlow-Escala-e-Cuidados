@@ -12,6 +12,11 @@
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-s);
+  transition: 0.3s;
+}
+
+.btn:hover {
+  filter: contrast(1.6);
 }
 
 .btn--primary {
@@ -70,6 +75,11 @@
   border-radius: var(--radius-s);
 }
 
+.field__control::-webkit-calendar-picker-indicator:hover {
+  cursor: pointer;
+  filter: invert(0.3);
+}
+
 .field__control::placeholder {
   color: var(--c-placeholder);
 }
@@ -84,6 +94,7 @@ select.field__control {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
+  cursor: pointer;
 }
 
 select.field__control:invalid {
@@ -130,7 +141,12 @@ select.field__control:invalid {
   border-radius: var(--radius-s);
 }
 
-.segmented__item[aria-pressed='true'] {
+.segmented__item:hover {
+  filter: contrast(1.6);
+  background: var(--c-surface);
+}
+
+.segmented__item[aria-pressed="true"] {
   color: #fff;
   background: var(--c-primary);
 }
@@ -159,7 +175,7 @@ select.field__control:invalid {
 }
 
 .tag::before {
-  content: '';
+  content: "";
   width: 6px;
   height: 6px;
   background: var(--c-warning);
@@ -353,7 +369,9 @@ select.field__control:invalid {
   justify-content: center;
   padding: 16px;
   overflow-y: auto;
-  background: var(--c-overlay);
+  background: color-mix(in srgb, var(--c-overlay) 80%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 .modal {
@@ -387,11 +405,18 @@ select.field__control:invalid {
 }
 
 .modal__close {
-  padding: 0 4px;
+  padding: 2px 5px;
   font-size: 18px;
   font-weight: 500;
   background: none;
   border: 0;
+  transition: 0.3s;
+  border: 1px solid transparent;
+}
+
+.modal__close:hover {
+  color: red;
+  border: 1px solid red;
 }
 
 .modal__body {

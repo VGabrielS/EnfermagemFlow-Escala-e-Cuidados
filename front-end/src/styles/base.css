@@ -30,6 +30,7 @@ input,
 select {
   font: inherit;
   color: inherit;
+  transition: all 0.3s;
 }
 
 button {
@@ -41,6 +42,7 @@ a {
   text-decoration: none;
 }
 
+.field__control:hover,
 :focus-visible {
   outline: 2px solid var(--c-now);
   outline-offset: 2px;

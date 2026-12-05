@@ -1,0 +1,634 @@
+
+/* =====================================================
+   ENFERMAGEMFLOW — TELA DE LOGIN
+   Layout dividido: fotografia à esquerda e login à direita
+   ===================================================== */
+
+/* 1. CONFIGURAÇÕES GERAIS */
+
+:root {
+    --azul: #103b70;
+    --azul-escuro: #0b3263;
+    --vermelho: #bd101b;
+    --branco: #ffffff;
+    --texto: #173657;
+    --borda: #d6dce3;
+    --fundo: #f3f7fb;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html,
+body {
+    width: 100%;
+    min-height: 100%;
+}
+
+body {
+    min-height: 100vh;
+    font-family: "Montserrat", Arial, sans-serif;
+    color: var(--texto);
+    background: var(--fundo);
+    -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+    font: inherit;
+}
+
+/* 2. TELA PRINCIPAL */
+
+.login-layout {
+    width: 100%;
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 59% 41%;
+    overflow: hidden;
+    background: var(--branco);
+}
+
+/* 3. PAINEL DA FOTOGRAFIA */
+
+.visual-panel {
+    position: relative;
+    min-width: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    overflow: hidden;
+    background: var(--azul-escuro);
+}
+
+.team-photo {
+    position: absolute;
+    inset: 0 0 90px 0;
+    width: 100%;
+    height: calc(100% - 90px);
+
+    background-image: url("./image_70a5a60d.jpg");
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+}
+
+/* 4. BARRA INFERIOR DE DATA E HORÁRIO */
+
+.datetime-bar {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    min-height: 90px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 22px;
+    padding: 15px 35px;
+    color: var(--branco);
+    background: #103b70;
+}
+
+.clock-icon {
+    width: 43px;
+    height: 43px;
+    flex-shrink: 0;
+}
+
+.clock-icon svg {
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: var(--branco);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.clock {
+    color: var(--branco);
+    font-size: clamp(28px, 3vw, 43px);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.datetime-divider {
+    width: 2px;
+    height: 48px;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.65);
+}
+
+.current-date {
+    color: var(--branco);
+    font-size: clamp(12px, 1.2vw, 17px);
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+/* 5. PAINEL DIREITO */
+
+.access-panel {
+    min-width: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 35px;
+    background: #f5f9fd;
+}
+
+/* 6. CARTÃO DE LOGIN */
+
+.login-card {
+    width: 100%;
+    max-width: 500px;
+    padding: 35px 38px 25px;
+    background: var(--branco);
+    border: 1px solid #e8edf2;
+    border-radius: 22px;
+    box-shadow: 0 8px 25px rgba(18, 48, 78, 0.13);
+}
+
+/* 7. CABEÇALHO */
+
+.login-header {
+    text-align: center;
+    padding-bottom: 20px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--borda);
+}
+
+.lock-icon {
+    width: 65px;
+    height: 65px;
+    margin: 0 auto 8px;
+}
+
+.lock-icon svg {
+    width: 100%;
+    height: 100%;
+    fill: var(--azul);
+    stroke: var(--azul);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.lock-icon .lock-hole {
+    fill: var(--branco);
+    stroke: var(--branco);
+}
+
+.lock-icon .lock-hole-line {
+    stroke: var(--branco);
+}
+
+.login-header h1 {
+    color: var(--azul);
+    font-size: clamp(23px, 2vw, 30px);
+    font-weight: 800;
+    line-height: 1.25;
+    margin-bottom: 6px;
+}
+
+.login-header p {
+    color: #26384a;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* 8. CAMPOS DO FORMULÁRIO */
+
+.form-group {
+    margin-bottom: 22px;
+}
+
+.form-group label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 9px;
+    color: var(--azul);
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.form-group label svg {
+    width: 25px;
+    height: 25px;
+    flex-shrink: 0;
+    fill: var(--azul);
+    stroke: var(--branco);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.form-group label b {
+    color: var(--vermelho);
+}
+
+.form-group input {
+    width: 100%;
+    height: 49px;
+    padding: 0 17px;
+    color: #26384a;
+    background: var(--branco);
+    border: 1px solid #c8cdd2;
+    border-radius: 10px;
+    outline: none;
+    font-size: 15px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-group input::placeholder {
+    color: #858585;
+}
+
+.form-group input:focus {
+    border-color: var(--azul);
+    box-shadow: 0 0 0 3px rgba(16, 59, 112, 0.12);
+}
+
+/* 9. CAMPO DE SENHA */
+
+.password-field {
+    position: relative;
+    width: 100%;
+}
+
+.password-field input {
+    padding-right: 55px;
+}
+
+.toggle-password {
+    position: absolute;
+    top: 50%;
+    right: 10px;
+    transform: translateY(-50%);
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 7px;
+    color: var(--azul);
+    background: transparent;
+    cursor: pointer;
+}
+
+.toggle-password:hover {
+    background: #edf3f9;
+}
+
+.toggle-password svg {
+    width: 23px;
+    height: 23px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* 10. BOTÃO ENTRAR */
+
+.submit-button {
+    width: 100%;
+    min-height: 53px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 13px;
+    margin-top: 8px;
+    border: none;
+    border-radius: 30px;
+    color: var(--branco);
+    background: linear-gradient(110deg, #c20d18, #ad1018);
+    box-shadow: 0 4px 10px rgba(173, 16, 24, 0.15);
+    font-size: 19px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+
+.submit-button svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.submit-button:hover {
+    background: #a90d16;
+    box-shadow: 0 6px 15px rgba(173, 16, 24, 0.25);
+    transform: translateY(-1px);
+}
+
+.submit-button:active {
+    transform: translateY(0);
+}
+
+.submit-button:disabled {
+    opacity: 0.7;
+    cursor: wait;
+}
+
+/* 11. MENSAGEM DO FORMULÁRIO */
+
+.form-message {
+    min-height: 0;
+    margin-top: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.form-message:not(:empty) {
+    margin-top: 12px;
+}
+
+/* 12. DIVISOR OU */
+
+.or-divider {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin: 18px 0;
+    color: #26384a;
+    font-size: 15px;
+}
+
+.or-divider::before,
+.or-divider::after {
+    content: "";
+    height: 1px;
+    flex: 1;
+    background: #d4d9de;
+}
+
+/* 13. AVISO DE SUPORTE */
+
+.help-notice {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 5px 3px 18px;
+    border-bottom: 1px solid var(--borda);
+}
+
+.info-icon {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    color: var(--branco);
+    background: var(--azul);
+    font-family: Georgia, serif;
+    font-size: 27px;
+    font-weight: 700;
+}
+
+.help-notice p {
+    color: #26384a;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+/* 14. RODAPÉ DO CARTÃO */
+
+.card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 13px;
+    padding-top: 17px;
+}
+
+.card-footer strong {
+    color: var(--azul);
+    font-size: 16px;
+    font-weight: 800;
+    white-space: nowrap;
+    letter-spacing: -0.6px;
+}
+
+.card-footer strong b {
+    color: var(--vermelho);
+}
+
+.footer-divider {
+    width: 2px;
+    height: 38px;
+    flex-shrink: 0;
+    background: var(--azul);
+}
+
+.card-footer p {
+    color: #26384a;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+/* 15. RESPONSIVIDADE — NOTEBOOKS */
+
+@media (max-width: 1100px) {
+    .login-layout {
+        grid-template-columns: 55% 45%;
+    }
+
+    .access-panel {
+        padding: 22px;
+    }
+
+    .login-card {
+        padding: 27px 25px 20px;
+    }
+
+    .datetime-bar {
+        gap: 14px;
+        padding: 12px 20px;
+    }
+}
+
+@media (max-height: 750px) and (min-width: 701px) {
+    .visual-panel,
+    .access-panel {
+        min-height: 100vh;
+    }
+
+    .team-photo {
+        bottom: 75px;
+        height: calc(100% - 75px);
+    }
+
+    .datetime-bar {
+        min-height: 75px;
+        padding-top: 9px;
+        padding-bottom: 9px;
+    }
+
+    .clock-icon {
+        width: 35px;
+        height: 35px;
+    }
+
+    .clock {
+        font-size: 30px;
+    }
+
+    .login-card {
+        padding: 22px 28px 18px;
+    }
+
+    .login-header {
+        padding-bottom: 13px;
+        margin-bottom: 17px;
+    }
+
+    .lock-icon {
+        width: 48px;
+        height: 48px;
+    }
+
+    .login-header h1 {
+        font-size: 24px;
+    }
+
+    .form-group {
+        margin-bottom: 15px;
+    }
+
+    .form-group input {
+        height: 44px;
+    }
+
+    .submit-button {
+        min-height: 47px;
+    }
+
+    .or-divider {
+        margin: 12px 0;
+    }
+
+    .help-notice {
+        padding-bottom: 12px;
+    }
+
+    .card-footer {
+        padding-top: 12px;
+    }
+}
+
+/* 16. RESPONSIVIDADE — CELULARES */
+
+@media (max-width: 700px) {
+    .login-layout {
+        min-height: 100vh;
+        grid-template-columns: 1fr;
+        overflow: visible;
+    }
+
+    .visual-panel {
+        min-height: 43vh;
+        height: 43vh;
+    }
+
+    .team-photo {
+        inset: 0 0 65px 0;
+        height: calc(100% - 65px);
+        background-position: center center;
+    }
+
+    .datetime-bar {
+        min-height: 65px;
+        gap: 12px;
+        padding: 8px 15px;
+    }
+
+    .clock-icon {
+        width: 30px;
+        height: 30px;
+    }
+
+    .clock {
+        font-size: 25px;
+    }
+
+    .datetime-divider {
+        height: 34px;
+    }
+
+    .current-date {
+        font-size: 11px;
+    }
+
+    .access-panel {
+        min-height: auto;
+        padding: 25px 15px;
+    }
+
+    .login-card {
+        max-width: 500px;
+        padding: 25px 22px 20px;
+        border-radius: 17px;
+    }
+
+    .login-header h1 {
+        font-size: 24px;
+    }
+
+    .form-group label {
+        font-size: 15px;
+    }
+
+    .card-footer strong {
+        font-size: 14px;
+    }
+}
+
+/* 17. TELAS MUITO PEQUENAS */
+
+@media (max-width: 380px) {
+    .datetime-bar {
+        gap: 8px;
+        padding: 8px;
+    }
+
+    .clock {
+        font-size: 22px;
+    }
+
+    .current-date {
+        font-size: 10px;
+    }
+
+    .login-card {
+        padding: 22px 17px;
+    }
+
+    .card-footer {
+        gap: 8px;
+    }
+
+    .card-footer strong {
+        font-size: 12px;
+    }
+
+    .card-footer p {
+        font-size: 10px;
+    }
+}

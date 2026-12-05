@@ -2,226 +2,226 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0b376d">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b376d">
 
-  <title>EnfermagemFlow | Acesso ao Sistema</title>
+    <title>EnfermagemFlow | Acesso ao Sistema</title>
 
-  <!-- Fonte Montserrat -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Fonte Montserrat -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- CSS da tela de login -->
-  <link rel="stylesheet" href="style-login.css">
+    <!-- Estilos -->
+    <link rel="stylesheet" href="style-login.css">
 
-  <!-- JavaScript da tela de login -->
-  <script src="script-login.js" defer></script>
+    <!-- JavaScript -->
+    <script src="script-login.js" defer></script>
 </head>
 
 <body>
 
-  <main class="login-layout">
+    <main class="login-layout">
 
-    <!-- PAINEL ESQUERDO: FOTOGRAFIA E RELÓGIO -->
-    <section class="visual-panel" aria-label="EnfermagemFlow e equipe de enfermagem">
+        <!-- PAINEL ESQUERDO: IMAGEM, MARCA E RELÓGIO -->
+        <section class="visual-panel" aria-label="EnfermagemFlow">
 
-      <div
-        class="team-photo"
-        role="img"
-        aria-label="Equipe de profissionais de enfermagem em ambiente hospitalar">
-      </div>
+            <div class="team-photo"
+                 role="img"
+                 aria-label="Equipe de profissionais de enfermagem">
+            </div>
 
-      <!-- DATA E HORÁRIO -->
-      <footer class="datetime-bar">
+            <header class="brand-header">
+                <div class="brand-logo" aria-hidden="true">
+                    <svg viewBox="0 0 64 64">
+                        <circle cx="32" cy="32" r="29"></circle>
+                        <path d="M32 15v34M15 32h34"></path>
+                        <path d="m23 33 6 6 13-15"></path>
+                    </svg>
+                </div>
 
-        <div class="clock-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="9"></circle>
-            <path d="M12 7v5l3 2"></path>
-          </svg>
-        </div>
+                <span class="brand-divider"></span>
 
-        <time id="clock" class="clock" aria-label="Horário atual">
-          --:--
-        </time>
+                <div class="brand-text">
+                    <h1>
+                        <span>Enfermagem</span><strong>Flow</strong>
+                    </h1>
+                    <p>Cuidado Organizado. Vida Melhor.</p>
+                </div>
+            </header>
 
-        <span class="datetime-divider" aria-hidden="true"></span>
+            <footer class="datetime-bar">
 
-        <time id="current-date" class="current-date">
-          Carregando data...
-        </time>
+                <div class="clock-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <path d="M12 7v5l3 2"></path>
+                    </svg>
+                </div>
 
-      </footer>
-    </section>
+                <time id="clock" class="clock">--:--</time>
 
+                <span class="datetime-divider"></span>
 
-    <!-- PAINEL DIREITO: ACESSO AO SISTEMA -->
-    <section class="access-panel" aria-labelledby="login-title">
+                <time id="current-date" class="current-date">
+                    Carregando data...
+                </time>
 
-      <div class="login-card">
+            </footer>
 
-        <!-- CABEÇALHO DO LOGIN -->
-        <header class="login-header">
-
-          <div class="lock-icon" aria-hidden="true">
-            <svg viewBox="0 0 48 48">
-              <rect x="7" y="20" width="34" height="25" rx="6"></rect>
-              <path d="M13 20v-7a11 11 0 0 1 22 0v7"></path>
-              <circle cx="24" cy="31" r="3" class="lock-hole"></circle>
-              <path d="M24 34v5" class="lock-hole-line"></path>
-            </svg>
-          </div>
-
-          <h1 id="login-title">Acesso ao Sistema</h1>
-
-          <p>Informe suas credenciais para continuar</p>
-
-        </header>
+        </section>
 
 
-        <!-- FORMULÁRIO DE LOGIN -->
-        <form id="login-form" novalidate>
+        <!-- PAINEL DIREITO: LOGIN -->
+        <section class="access-panel" aria-labelledby="login-title">
 
-          <!-- CAMPO COREN -->
-          <div class="form-group">
+            <div class="login-card">
 
-            <label for="coren">
+                <header class="login-header">
 
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="2" y="4" width="20" height="16" rx="2"></rect>
-                <circle cx="8" cy="10" r="2.2"></circle>
-                <path d="M4.8 16c.7-2 5.7-2 6.4 0M14 9h5M14 13h5"></path>
-              </svg>
+                    <div class="lock-icon" aria-hidden="true">
+                        <svg viewBox="0 0 48 48">
+                            <rect x="7" y="20" width="34" height="25" rx="6"></rect>
+                            <path d="M13 20v-7a11 11 0 0 1 22 0v7"></path>
+                            <circle cx="24" cy="31" r="3" class="lock-hole"></circle>
+                            <path d="M24 34v5" class="lock-hole-line"></path>
+                        </svg>
+                    </div>
 
-              <span>COREN <b>*</b></span>
+                    <h2 id="login-title">Acesso ao Sistema</h2>
+                    <p>Informe suas credenciais para continuar</p>
 
-            </label>
-
-            <input
-              id="coren"
-              name="coren"
-              type="text"
-              placeholder="Digite seu COREN"
-              autocomplete="username"
-              maxlength="30"
-              required>
-
-          </div>
+                </header>
 
 
-          <!-- CAMPO SENHA -->
-          <div class="form-group">
+                <form id="login-form" novalidate>
 
-            <label for="senha">
+                    <!-- COREN -->
+                    <div class="form-group">
 
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="3" y="10" width="18" height="12" rx="2"></rect>
-                <path d="M7 10V7a5 5 0 0 1 10 0v3"></path>
-              </svg>
+                        <label for="coren">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                                <circle cx="8" cy="10" r="2.2"></circle>
+                                <path d="M4.8 16c.7-2 5.7-2 6.4 0M14 9h5M14 13h5"></path>
+                            </svg>
 
-              <span>Senha <b>*</b></span>
+                            <span>COREN <b>*</b></span>
+                        </label>
 
-            </label>
+                        <input
+                            id="coren"
+                            name="coren"
+                            type="text"
+                            placeholder="Digite seu COREN"
+                            autocomplete="username"
+                            maxlength="30"
+                            required>
 
-            <div class="password-field">
+                    </div>
 
-              <input
-                id="senha"
-                name="senha"
-                type="password"
-                placeholder="Digite sua senha"
-                autocomplete="current-password"
-                required>
 
-              <!-- MOSTRAR OU OCULTAR SENHA -->
-              <button
-                type="button"
-                id="toggle-password"
-                class="toggle-password"
-                aria-label="Mostrar senha"
-                aria-pressed="false">
+                    <!-- SENHA -->
+                    <div class="form-group">
 
-                <svg id="eye-icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path>
-                  <circle cx="12" cy="12" r="3"></circle>
-                  <path class="eye-slash" d="m3 3 18 18"></path>
-                </svg>
+                        <label for="senha">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="3" y="10" width="18" height="12" rx="2"></rect>
+                                <path d="M7 10V7a5 5 0 0 1 10 0v3"></path>
+                            </svg>
 
-              </button>
+                            <span>Senha <b>*</b></span>
+                        </label>
+
+                        <div class="password-field">
+
+                            <input
+                                id="senha"
+                                name="senha"
+                                type="password"
+                                placeholder="Digite sua senha"
+                                autocomplete="current-password"
+                                required>
+
+                            <button
+                                type="button"
+                                id="toggle-password"
+                                class="toggle-password"
+                                aria-label="Mostrar senha"
+                                aria-pressed="false">
+
+                                <svg id="eye-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                    <path class="eye-slash" d="m3 3 18 18"></path>
+                                </svg>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- BOTÃO ENTRAR -->
+                    <button type="submit" class="submit-button" id="submit-button">
+
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M10 17l5-5-5-5M15 12H3"></path>
+                            <path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"></path>
+                        </svg>
+
+                        <span>Entrar</span>
+
+                    </button>
+
+                    <p id="form-message" class="form-message"
+                       role="status" aria-live="polite"></p>
+
+                </form>
+
+
+                <!-- DIVISOR -->
+                <div class="or-divider">
+                    <span>ou</span>
+                </div>
+
+
+                <!-- SUPORTE -->
+                <div class="help-notice">
+
+                    <span class="info-icon" aria-hidden="true">i</span>
+
+                    <p>
+                        Em caso de dificuldades,<br>
+                        procure a coordenação de enfermagem.
+                    </p>
+
+                </div>
+
+
+                <!-- RODAPÉ -->
+                <footer class="card-footer">
+
+                    <strong>
+                        <span>Enfermagem</span><b>Flow</b>
+                    </strong>
+
+                    <span class="footer-divider"></span>
+
+                    <p>
+                        Juntos por um<br>
+                        cuidado seguro
+                    </p>
+
+                </footer>
 
             </div>
 
-          </div>
+        </section>
 
-
-          <!-- BOTÃO ENTRAR -->
-          <button
-            type="submit"
-            class="submit-button"
-            id="submit-button">
-
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M10 17l5-5-5-5M15 12H3"></path>
-              <path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"></path>
-            </svg>
-
-            <span>Entrar</span>
-
-          </button>
-
-          <!-- MENSAGEM DE RETORNO -->
-          <p
-            id="form-message"
-            class="form-message"
-            role="status"
-            aria-live="polite">
-          </p>
-
-        </form>
-
-
-        <!-- DIVISOR OU -->
-        <div class="or-divider">
-          <span>ou</span>
-        </div>
-
-
-        <!-- AVISO DE SUPORTE -->
-        <div class="help-notice">
-
-          <span class="info-icon" aria-hidden="true">i</span>
-
-          <p>
-            Em caso de dificuldades,<br>
-            procure a coordenação de enfermagem.
-          </p>
-
-        </div>
-
-
-        <!-- RODAPÉ DO LOGIN -->
-        <footer class="card-footer">
-
-          <strong>
-            <span>Enfermagem</span><b>Flow</b>
-          </strong>
-
-          <span class="footer-divider" aria-hidden="true"></span>
-
-          <p>
-            Juntos por um<br>
-            cuidado seguro
-          </p>
-
-        </footer>
-
-      </div>
-
-    </section>
-
-  </main>
+    </main>
 
 </body>
 </html>

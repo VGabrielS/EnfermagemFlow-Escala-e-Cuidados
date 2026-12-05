@@ -4,6 +4,8 @@ import jwt from "jsonwebtoken";
 export interface UsuarioToken {
   id: string;
   cargo: "enfermeiro" | "chefe";
+  escalaId: string | null;
+
 }
 
 export function autenticar(req: Request, res: Response, next: NextFunction) {
@@ -29,7 +31,7 @@ export function autenticar(req: Request, res: Response, next: NextFunction) {
   try {
     const dados = jwt.verify(token, secret) as UsuarioToken;
 
-    res.locals.usuario = { id: dados.id, cargo: dados.cargo };
+    res.locals.usuario = { id: dados.id, cargo: dados.cargo, escalaId: dados.escalaId ?? null  };
 
     return next();
   } catch (erro) {

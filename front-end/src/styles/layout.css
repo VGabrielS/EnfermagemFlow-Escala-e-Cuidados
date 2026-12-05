@@ -52,7 +52,9 @@
   background: var(--c-sidebar);
   visibility: hidden;
   transform: translateX(-100%);
-  transition: transform 0.2s, visibility 0s 0.2s;
+  transition:
+    transform 0.2s,
+    visibility 0s 0.2s;
 }
 
 .is-menu-open .sidebar {
@@ -91,8 +93,10 @@
   background: transparent;
   border: 0;
   border-radius: var(--radius-m);
+  transition: 0.3s;
 }
 
+.nav-item:hover,
 .nav-item.is-active {
   background: rgba(255, 255, 255, 0.15);
 }

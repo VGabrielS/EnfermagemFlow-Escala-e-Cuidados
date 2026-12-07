@@ -104,7 +104,7 @@ router.post("/login", async (req, res) => {
     }
 
     const token = jwt.sign(
-      { id: enfermeiro.id, cargo: enfermeiro.cargo },
+      { id: enfermeiro.id, cargo: enfermeiro.cargo, escalaId: plantao?.id ?? null },
       secret,
       { expiresIn: "13h" },
     );

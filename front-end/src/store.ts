@@ -1,6 +1,18 @@
-import { NOW, SHIFT, USER, PATIENTS, CARES, HISTORY } from "./data/mock.js";
 
-import type { Patient, Care, HistoryEntry } from "./data/mock.js";
+import {
+  NOW,
+  SHIFT,
+  USER,
+  PATIENTS,
+  CARES,
+  HISTORY,
+} from "./data/mock.js";
+
+import type {
+  Patient,
+  Care,
+  HistoryEntry,
+} from "./data/mock.js";
 
 // Tipos
 
@@ -44,7 +56,10 @@ let sequence = 0;
 
 // Funções auxiliares
 
-const safe = <T>(fn: () => T, fallback: T | null = null): T | null => {
+const safe = <T>(
+  fn: () => T,
+  fallback: T | null = null,
+): T | null => {
   try {
     return fn();
   } catch {
@@ -57,11 +72,19 @@ const safe = <T>(fn: () => T, fallback: T | null = null): T | null => {
 const state: AppState = {
   now: NOW,
   filter: "all",
+
   user: safe(() => {
     const stored = sessionStorage.getItem(KEYS.user);
-    return stored ? (JSON.parse(stored) as AppUser) : null;
+
+    return stored
+      ? (JSON.parse(stored) as AppUser)
+      : null;
   }),
-  theme: safe(() => localStorage.getItem(KEYS.theme) as Theme) ?? "light",
+
+  theme:
+    safe(() => localStorage.getItem(KEYS.theme) as Theme) ??
+    "light",
+
   patients: structuredClone(PATIENTS),
   cares: structuredClone(CARES),
   history: structuredClone(HISTORY),
@@ -95,34 +118,70 @@ export function subscribe(listener: () => void): () => void {
 
 // Autenticação
 
-export function login(coren: string, password: string): boolean {
-  if (!/^\d{4,}$/.test(coren) || !password) return false;
+// Mantida para compatibilidade com pages/login.ts.
+// O login principal será realizado pelo formulário conectado ao backend.
+export function login(
+  coren: string,
+  password: string,
+): boolean {
+  if (!/^\d{4,}$/.test(coren) || !password) {
+    return false;
+  }
 
-  state.user = { ...USER, coren };
+  state.user = {
+    ...USER,
+    coren,
+  };
 
-  safe(() => sessionStorage.setItem(KEYS.user, JSON.stringify(state.user)));
+  safe(() =>
+    sessionStorage.setItem(
+      KEYS.user,
+      JSON.stringify(state.user),
+    ),
+  );
 
   emit();
 
   return true;
 }
 
+// Sincroniza o usuário autenticado pelo backend.
+export function syncUserFromSession(): void {
+  state.user = safe(() => {
+    const stored = sessionStorage.getItem(KEYS.user);
+
+    return stored
+      ? (JSON.parse(stored) as AppUser)
+      : null;
+  });
+
+  emit();
+}
+
+// Encerra a sessão.
 export function logout(): void {
   state.user = null;
 
   safe(() => sessionStorage.removeItem(KEYS.user));
+  safe(() => localStorage.removeItem("token"));
+  safe(() => localStorage.removeItem("enfermeiro"));
 
   emit();
+
+  window.location.assign("/");
 }
 
 // Tema
 
 export function toggleTheme(): void {
-  state.theme = state.theme === "dark" ? "light" : "dark";
+  state.theme =
+    state.theme === "dark" ? "light" : "dark";
 
   document.documentElement.dataset.theme = state.theme;
 
-  safe(() => localStorage.setItem(KEYS.theme, state.theme));
+  safe(() =>
+    localStorage.setItem(KEYS.theme, state.theme),
+  );
 
   emit();
 }

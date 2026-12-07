@@ -1,20 +1,20 @@
-import { getState, subscribe } from "./store.js";
+
+import {
+  getState,
+  subscribe,
+  syncUserFromSession,
+} from "./store.js";
 
 import { AppShell } from "./components/appShell.js";
 import { closeModal } from "./modals/modal.js";
 
 import { BedListPage } from "./pages/bedList.js";
-import { LoginPage } from "./pages/login.js";
 import { PatientsPage } from "./pages/patients.js";
 import { SchedulePage } from "./pages/schedule.js";
 
-import type { AppRoute, ProtectedRoute } from "./types/routes.js";
-
-// Tipos
+import type { ProtectedRoute } from "./types/routes.js";
 
 type PageComponent = () => Node[];
-
-// Páginas disponíveis
 
 const PAGES: Record<ProtectedRoute, PageComponent> = {
   aprazamento: SchedulePage,
@@ -22,71 +22,57 @@ const PAGES: Record<ProtectedRoute, PageComponent> = {
   pacientes: PatientsPage,
 };
 
-// Elemento principal da aplicação
-
-const root = document.getElementById("app");
-
-if (!root) {
-  throw new Error("Elemento #app não encontrado no HTML.");
-}
-
-// Identifica a rota atual
-
 const currentRoute = (): string =>
   location.hash.replace(/^#\//, "") || "aprazamento";
 
-// Redirecionamento
-
-function redirect(route: AppRoute): void {
+function redirect(route: ProtectedRoute): void {
   location.hash = `#/${route}`;
 }
-
-// Renderização da aplicação
 
 function render(): void {
   const route = currentRoute();
 
-  // Verifica autenticação
-
+  // Enquanto não houver autenticação, mantém o HTML original do login.
   if (!getState().user) {
     if (route !== "login") {
-      redirect("login");
-      return;
+      location.hash = "#/login";
     }
 
-    root?.replaceChildren(LoginPage());
     return;
   }
 
-  // Verifica se a rota existe
-
-  if (!(route in PAGES)) {
+  // Usuário autenticado não permanece na rota de login.
+  if (route === "login" || !(route in PAGES)) {
     redirect("aprazamento");
     return;
   }
 
-  // Identifica a página selecionada
-
   const protectedRoute = route as ProtectedRoute;
-
   const page = PAGES[protectedRoute];
 
-  // Renderiza a aplicação
-
-  root?.replaceChildren(AppShell(protectedRoute, page()));
+  // Depois da autenticação, substitui a tela de login pelo painel.
+  document.body.replaceChildren(
+    AppShell(protectedRoute, page()),
+  );
 }
 
-// Fecha modal e atualiza a página quando a rota mudar
+// Recebe a confirmação do login realizado pelo backend.
+window.addEventListener("ef:login", () => {
+  syncUserFromSession();
 
+  if (location.hash !== "#/aprazamento") {
+    location.hash = "#/aprazamento";
+  }
+});
+
+// Fecha modal e atualiza a rota.
 window.addEventListener("hashchange", () => {
   closeModal();
   render();
 });
 
-// Inscrição nas mudanças de estado
-
+// Atualiza o painel quando o estado mudar.
 subscribe(render);
 
-// Inicialização
-
+// Inicialização.
 render();

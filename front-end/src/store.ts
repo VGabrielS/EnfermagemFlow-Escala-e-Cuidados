@@ -1,4 +1,5 @@
-import { NOW, SHIFT, USER, PATIENTS, CARES, HISTORY } from "./data/mock.js";
+import { NOW, SHIFT, PATIENTS, CARES, HISTORY } from "./data/mock.js";
+import { api, ApiError, setToken } from "./api.js";
 
 import type { Patient, Care, HistoryEntry } from "./data/mock.js";
 
@@ -95,20 +96,51 @@ export function subscribe(listener: () => void): () => void {
 
 // Autenticação
 
-export function login(coren: string, password: string): boolean {
-  if (!/^\d{4,}$/.test(coren) || !password) return false;
+interface LoginResponse {
+  token: string;
+  enfermeiro: {
+    id: string;
+    nome: string;
+    email: string;
+    coren: string;
+    cargo: "enfermeiro" | "chefe";
+  };
+  plantao: unknown | null;
+}
 
-  state.user = { ...USER, coren };
+const CARGOS = { enfermeiro: "Enfermeiro(a)", chefe: "Enfermeiro(a) chefe" };
 
-  safe(() => sessionStorage.setItem(KEYS.user, JSON.stringify(state.user)));
+// Devolve null se deu certo, ou a mensagem de erro para mostrar na tela.
+export async function login(
+  coren: string,
+  password: string,
+): Promise<string | null> {
+  if (!/^\d{4,}$/.test(coren) || !password) return "Coren ou senha inválidos.";
 
-  emit();
+  try {
+    const r = await api<LoginResponse>("/auth/login", {
+      method: "POST",
+      body: { coren, password },
+    });
 
-  return true;
+    setToken(r.token);
+    state.user = {
+      name: r.enfermeiro.nome,
+      role: CARGOS[r.enfermeiro.cargo],
+      coren: r.enfermeiro.coren,
+    };
+
+    safe(() => sessionStorage.setItem(KEYS.user, JSON.stringify(state.user)));
+    emit();
+    return null;
+  } catch (erro) {
+    return erro instanceof ApiError ? erro.message : "Erro inesperado.";
+  }
 }
 
 export function logout(): void {
   state.user = null;
+  setToken(null)
 
   safe(() => sessionStorage.removeItem(KEYS.user));
 

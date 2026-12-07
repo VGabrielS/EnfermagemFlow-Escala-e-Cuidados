@@ -1,5 +1,4 @@
 import { app } from "./app.js";
-import { pool } from "./src/database/db.js";
 
 const PORT = 3333;
 

@@ -23,7 +23,7 @@ export function LoginPage(): HTMLElement {
 
   // Envio do formulário
 
-  const onSubmit = (event: SubmitEvent): void => {
+    const onSubmit = async (event: SubmitEvent): Promise<void> => {
     event.preventDefault();
 
     const form = event.currentTarget as HTMLFormElement;
@@ -32,7 +32,14 @@ export function LoginPage(): HTMLElement {
     const coren = String(data.get("coren")).trim();
     const password = String(data.get("password"));
 
-    error.hidden = login(coren, password);
+    const mensagem = await login(coren, password);
+
+    if (mensagem) {
+      error.textContent = mensagem;
+      error.hidden = false;
+    } else {
+      error.hidden = true;
+    }
   };
 
   return h(

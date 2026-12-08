@@ -1,5 +1,4 @@
 import { USERS } from "./data/mock.js";
-import { buildReport, saveReport } from "./utils/report.js";
 import { api, ApiError, getToken, setToken } from "./api.js";
 import { setShiftStartHour } from "./utils/time.js";
 import {
@@ -12,12 +11,14 @@ import {
   toCare,
   toHistory,
   toPatient,
+  toReport,
 } from "./mappers.js";
 
 import type {
   PacienteAPI,
   PlantaoAPI,
   EnfermeiroAPI,
+  RelatorioAPI,
   Ref,
   RegistroAPI,
   Shift,
@@ -27,6 +28,7 @@ import type {
 import type { Patient, Care, HistoryEntry } from "./data/mock.js";
 
 import type { AppUser } from "./types/user.js";
+import type { ShiftReport } from "./utils/report.js";
 // Tipos
 
 type Theme = "light" | "dark";
@@ -45,6 +47,7 @@ interface AppState {
   cares: Care[];
   history: HistoryEntry[];
   shiftClosed: boolean;
+  reports: ShiftReport[];
   users: AppUser[];
 }
 
@@ -92,6 +95,7 @@ const state: AppState = {
   cares: [],
   history: [],
   shiftClosed: false,
+  reports: [],
 
   users:
     safe(() => JSON.parse(localStorage.getItem(KEYS.users) ?? "null")) ??
@@ -285,6 +289,8 @@ export function logout(): void {
   state.cares = [];
   state.history = [];
   historicosCarregados.clear();
+  state.reports = [];
+  relatoriosCarregados = false;
   state.filter = "all";
   state.shiftClosed = false;
   setToken(null);
@@ -429,7 +435,7 @@ function atualizarRelogio(): void {
   emit();
 }
 
-// Encerra o plantão (só o do usuário logado; a API grava encerrado_em)
+// Encerra o plantão (só o do usuário logado). O servidor grava o relatório na hora.
 
 let encerrando = false;
 
@@ -437,23 +443,43 @@ export async function closeShift(): Promise<boolean> {
   if (state.shiftClosed || !state.user || encerrando) return false;
 
   encerrando = true; // evita dois cliques seguidos (o segundo daria 409)
-
-  // guarda o relatório do momento para a página "Relatórios" (revisto no Passo 2)
-  const relatorio = buildReport({
-    cares: state.cares,
-    patients: state.patients,
-    now: state.now,
-    user: state.user,
-    shift: state.shift,
-  });
-
   const ok = await executar(() =>
     api("/plantao/encerrar", { method: "PATCH" }),
   );
   encerrando = false;
 
-  if (ok) saveReport(relatorio);
+  if (ok) await loadReports(); // traz o relatório que acabou de ser gravado
   return ok;
+}
+
+// Relatórios de turno (gravados no servidor; enfermeiro vê os dele, chefe vê todos)
+
+let relatoriosCarregados = false;
+let buscandoRelatorios = false;
+
+export const reportsLoaded = (): boolean => relatoriosCarregados;
+
+export async function loadReports(): Promise<void> {
+  if (buscandoRelatorios || !state.user) return;
+  buscandoRelatorios = true;
+
+  try {
+    const r = await api<{ dados: RelatorioAPI[] }>("/relatorios");
+    state.reports = r.dados.map(toReport);
+  } catch (erro) {
+    if (erro instanceof ApiError && erro.status === 401) {
+      buscandoRelatorios = false;
+      logout();
+      return;
+    }
+    console.error(erro);
+    state.notice = "erro ao carregar os relatórios";
+  } finally {
+    buscandoRelatorios = false;
+  }
+
+  relatoriosCarregados = true; // mesmo com erro: evita tentar de novo a cada redesenho
+  emit();
 }
 
 // Verifica se o plantão está encerrado
@@ -553,8 +579,10 @@ async function atualizarDados(): Promise<void> {
   if (!state.user || !getToken() || document.hidden || carregando > 0) return;
 
   voltas++;
-  if (voltas % LIMPAR_HISTORICO_A_CADA === 0) historicosCarregados.clear();
-
+  if (voltas % LIMPAR_HISTORICO_A_CADA === 0) {
+    historicosCarregados.clear();
+    relatoriosCarregados = false; // na próxima visita à página Relatórios, busca de novo
+  }
   const antes = assinatura();
   carregando++;
 

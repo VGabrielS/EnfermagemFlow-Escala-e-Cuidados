@@ -35,8 +35,6 @@ interface ReportSource {
   shift: Shift;
 }
 
-const KEY = "ef:reports";
-
 // Dia em que o plantão começou, no fuso de São Paulo ("2026-12-08")
 export function shiftDate(shift: Shift): string {
   const inicio = new Date(shift.startISO).getTime() - 3 * 60 * 60 * 1000;
@@ -48,7 +46,8 @@ export function reportId(shift: Shift, userName: string): string {
   return `${shiftDate(shift)}-${shift.name}-${userName}`;
 }
 
-// Monta a "foto" do plantão
+// Monta a "foto" do plantão ao vivo (antes de encerrar).
+// Depois de encerrado, o relatório vem do servidor (GET /relatorios).
 
 export function buildReport({
   cares,
@@ -97,44 +96,6 @@ export function buildReport({
       .sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true })),
     cares: reportCares,
   };
-}
-
-// Armazenamento (só cria e lê: não existe editar)
-
-function loadSaved(): ShiftReport[] {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "[]") as ShiftReport[];
-  } catch {
-    return [];
-  }
-}
-
-export function saveReport(report: ShiftReport): void {
-  const saved = loadSaved();
-
-  // Um relatório já registrado nunca é sobrescrito
-  if (saved.some((item) => item.id === report.id)) return;
-
-  try {
-    localStorage.setItem(KEY, JSON.stringify([...saved, report]));
-  } catch {
-    // armazenamento indisponível
-  }
-}
-
-// Todos os relatórios, do mais recente ao mais antigo
-
-export function allReports(): ShiftReport[] {
-  return loadSaved().sort(
-    (a, b) =>
-      b.date.localeCompare(a.date) || a.userName.localeCompare(b.userName),
-  );
-}
-
-// Relatórios de um profissional
-
-export function reportsOf(userName: string): ShiftReport[] {
-  return allReports().filter((report) => report.userName === userName);
 }
 
 export function formatDate(date: string): string {

@@ -1,11 +1,12 @@
 import { h } from "../utils/dom.js";
-import { getState, closeShift, isChief } from "../store.js";
 import {
-  allReports,
-  buildReport,
-  formatDate,
-  reportId,
-} from "../utils/report.js";
+  closeShift,
+  getState,
+  isChief,
+  loadReports,
+  reportsLoaded,
+} from "../store.js";
+import { buildReport, formatDate, shiftDate } from "../utils/report.js";
 
 import type { ShiftReport } from "../utils/report.js";
 
@@ -16,6 +17,8 @@ import { closeModal, openModal } from "./modal.js";
 // Relatório do plantão atual
 
 export function openShiftReportModal(): void {
+  // plantão já encerrado: busca o relatório gravado (o modal se redesenha ao chegar)
+  if (getState().shiftClosed && !reportsLoaded()) void loadReports();
   openModal({
     size: "md",
 
@@ -23,9 +26,14 @@ export function openShiftReportModal(): void {
       const state = getState();
 
       // Depois de encerrado, mostra o que foi registrado
-            const id = reportId(state.shift, state.user?.name ?? "");
+      // Depois de encerrado, mostra o relatório gravado no servidor
       const saved = state.shiftClosed
-        ? allReports().find((r) => r.id === id)
+        ? state.reports.find(
+            (r) =>
+              r.date === shiftDate(state.shift) &&
+              r.shiftName === state.shift.name &&
+              r.userName === state.user?.name,
+          )
         : undefined;
 
       return {

@@ -1,6 +1,7 @@
 import { CATEGORIES, RECORD_TYPES } from "./data/mock.js";
 import type { Care, Category, HistoryEntry, Patient } from "./data/mock.js";
 import { shiftOffset } from "./utils/time.js";
+import type { ShiftReport } from "./utils/report.js";
 
 export interface Ref {
   id: string;
@@ -278,5 +279,45 @@ export function toHistory(
     current:
       quando >= new Date(shift.startISO).getTime() &&
       quando < new Date(shift.endISO).getTime(),
+  };
+}
+
+// GET /relatorios (gravados no servidor ao encerrar o plantão)
+export interface RelatorioAPI {
+  id: string;
+  data: string; // "2026-12-08"
+  turno: "diurno" | "noturno";
+  ala: string;
+  enfermeiro: Ref;
+  todas_alas: boolean;
+  encerrado_em: string;
+  leitos: string[];
+  cuidados: {
+    horario: string;
+    leito: string | null;
+    tarefa: string;
+    responsavel: string;
+    concluida: boolean;
+    diferenca_min: number;
+  }[];
+}
+
+export function toReport(r: RelatorioAPI): ShiftReport {
+  return {
+    id: r.id,
+    date: r.data,
+    shiftName: r.turno === "diurno" ? "Plantão diurno" : "Plantão noturno",
+    userName: r.enfermeiro.nome,
+    closedAt: hhmm(r.encerrado_em),
+    beds: r.leitos,
+    allWards: r.todas_alas,
+    cares: r.cuidados.map((c) => ({
+      time: c.horario,
+      bed: c.leito ?? "—",
+      title: c.tarefa,
+      responsible: c.responsavel,
+      done: c.concluida,
+      diff: c.diferenca_min,
+    })),
   };
 }

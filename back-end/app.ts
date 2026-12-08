@@ -11,6 +11,8 @@ import Auth from "./src/Routes/Auth.js"
 import alaRoutes from "./src/Routes/alaRoutes.js"
 import tarefaRoutes from "./src/Routes/tarefaRoutes.js"
 import plantaoRoutes from "./src/Routes/plantaoRoutes.js"
+import pacienteRoutes from "./src/Routes/pacienteRoutes.js"
+import enfermeiroRoutes from "./src/Routes/enfermeiroRoutes.js"
 
 const app = express()
 
@@ -31,6 +33,9 @@ app.use(autenticar)
 app.use("/alas", alaRoutes)
 app.use("/tarefas", tarefaRoutes)
 app.use("/plantao", plantaoRoutes)
+app.use("/pacientes", pacienteRoutes)
+app.use("/enfermeiros", enfermeiroRoutes)
+
 
 app.use(rotaNaoEncontrada)
 app.use(tratadorDeErros) // sempre por último

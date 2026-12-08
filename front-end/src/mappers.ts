@@ -37,7 +37,7 @@ export interface RegistroAPI {
   tipo: string;
   texto: string;
   autor: Ref | null;
-  criado_em: string;
+  created_at: string;
 }
 
 export interface PlantaoAPI {
@@ -260,7 +260,7 @@ export function toHistory(
   patientId: string,
   shift: Shift,
 ): HistoryEntry {
-  const quando = new Date(r.criado_em).getTime();
+  const quando = new Date(r.created_at).getTime();
 
   return {
     id: r.id,
@@ -268,8 +268,8 @@ export function toHistory(
     type: recordTypeFromApi(r.tipo),
     author: r.autor?.nome ?? "—",
     text: r.texto,
-    time: hhmm(r.criado_em),
-    date: ddmm(r.criado_em),
+    time: hhmm(r.created_at),
+    date: ddmm(r.created_at),
     current:
       quando >= new Date(shift.startISO).getTime() &&
       quando < new Date(shift.endISO).getTime(),

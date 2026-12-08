@@ -1,14 +1,15 @@
-import { app } from "./app.js";
-import { pool } from "./src/database/db.js";
+import { env } from "./src/config/env.js" // primeiro: carrega o .env e ajusta o fuso (TZ)
+import { testarConexao } from "./src/config/database.js"
+import { app } from "./app.js"
 
-const PORT = 3333;
+async function iniciar(): Promise<void> {
+  try {
+    await testarConexao()
+  } catch (erro) {
+    console.error("[database] Não foi possível conectar ao PostgreSQL:", (erro as Error).message)
+    process.exit(1)
+  }
+  app.listen(env.port, () => console.log(`API rodando em http://localhost:${env.port}`))
+}
 
-app.listen(PORT, () => {
-  console.log(`Serve is running on port ${PORT}`);
-});
-
-
-app.get('/health', async (_req, res) => {
-  const { rows } = await pool.query('SELECT now()');
-  res.json({ ok: true, hora_banco: rows[0].now });
-});
+void iniciar()

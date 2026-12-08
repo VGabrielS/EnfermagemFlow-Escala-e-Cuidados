@@ -1,5 +1,4 @@
-import { getState, isChief, subscribe } from "./store.js";
-
+import { getState, isChief, iniciarSessao, subscribe } from "./store.js";
 import { AppShell } from "./components/appShell.js";
 import { closeModal } from "./modals/modal.js";
 
@@ -77,7 +76,15 @@ function render(): void {
 
   // Renderiza a aplicação
 
+  // Guarda a rolagem para não voltar ao topo a cada atualização
+  const scrollY = window.scrollY;
+  const scrollGrade = document.querySelector(".schedule")?.scrollLeft ?? 0;
+
   root?.replaceChildren(AppShell(protectedRoute, page()));
+
+  window.scrollTo(0, scrollY);
+  const grade = document.querySelector(".schedule");
+  if (grade) grade.scrollLeft = scrollGrade;
 }
 
 // Fecha modal e atualiza a página quando a rota mudar
@@ -94,3 +101,4 @@ subscribe(render);
 // Inicialização
 
 render();
+void iniciarSessao();

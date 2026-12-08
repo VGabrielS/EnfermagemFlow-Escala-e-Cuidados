@@ -1,5 +1,6 @@
 import { h } from "../utils/dom.js";
 import { Sidebar } from "./sidebar.js";
+import { getState } from "../store.js";
 import type { ProtectedRoute } from "../types/routes.js";
 
 // Estrutura principal da aplicação
@@ -53,7 +54,14 @@ export function AppShell(route: ProtectedRoute, content: Node[]): HTMLElement {
       onClick: () => setOpen(false),
     }),
 
-    h("main", { class: "content" }, content),
+    h(
+      "main",
+      { class: "content" },
+      getState().notice
+        ? h("p", { class: "app-notice", role: "status" }, getState().notice)
+        : null,
+      content,
+    ),
   ) as HTMLElement;
 
   return app;

@@ -1,5 +1,4 @@
 import { h } from "../utils/dom.js";
-import { SHIFT } from "../data/mock.js";
 
 import { getState, login } from "../store.js";
 
@@ -23,7 +22,7 @@ export function LoginPage(): HTMLElement {
 
   // Envio do formulário
 
-  const onSubmit = (event: SubmitEvent): void => {
+  const onSubmit = async (event: SubmitEvent): Promise<void> => {
     event.preventDefault();
 
     const form = event.currentTarget as HTMLFormElement;
@@ -32,7 +31,14 @@ export function LoginPage(): HTMLElement {
     const coren = String(data.get("coren")).trim();
     const password = String(data.get("password"));
 
-    error.hidden = login(coren, password);
+    const mensagem = await login(coren, password);
+
+    if (mensagem) {
+      error.textContent = mensagem;
+      error.hidden = false;
+    } else {
+      error.hidden = true;
+    }
   };
 
   return h(
@@ -65,11 +71,11 @@ export function LoginPage(): HTMLElement {
         "div",
         { class: "login__clock" },
 
-        h("p", {}, `${SHIFT.name}, ${SHIFT.window}`),
+        h("p", {}, `${getState().shift.name}, ${getState().shift.window}`),
 
         h("p", { class: "login__time" }, getState().now),
 
-        h("p", {}, SHIFT.date),
+        h("p", {}, getState().shift.date),
       ),
 
       h(

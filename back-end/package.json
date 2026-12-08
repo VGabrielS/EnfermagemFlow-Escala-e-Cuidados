@@ -1,18 +1,16 @@
 {
-  "name": "enfermagemflow",
+  "name": "enfermagemflow-back-end",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "server.ts",
+  "type": "module",
   "scripts": {
-    "dev": "tsx --watch back-end/server.ts",
-    "dev:front": "vite --host 0.0.0.0 front-end",
-    "build": "tsc --noEmit && vite build",
+    "dev": "tsx --watch server.ts",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "module",
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
     "@types/cors": "^2.8.19",
@@ -21,8 +19,7 @@
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.1"
+    "typescript": "^7.0.2"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

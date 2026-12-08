@@ -170,7 +170,11 @@ export function openCareModal(careId: string): void {
             action: !care.stepOneDone
               ? Button({
                   label: "✓ Material separado",
-                  onClick: () => confirmMaterial(care.id),
+                  onClick: async (event: Event) => {
+                    const botao = event.currentTarget as HTMLButtonElement;
+                    botao.disabled = true;
+                    if (!(await confirmMaterial(care.id))) botao.disabled = false;
+                  },
                 })
               : null,
           }),
@@ -189,7 +193,11 @@ export function openCareModal(careId: string): void {
               care.stepOneDone && !done
                 ? Button({
                     label: "✓ Concluir cuidado",
-                    onClick: () => completeCare(care.id),
+                    onClick: async (event: Event) => {
+                      const botao = event.currentTarget as HTMLButtonElement;
+                      botao.disabled = true;
+                      if (!(await completeCare(care.id))) botao.disabled = false;
+                    },
                   })
                 : null,
           }),

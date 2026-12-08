@@ -1,6 +1,6 @@
 import { h } from "../utils/dom.js";
 import { addCare, getState } from "../store.js";
-import { CATEGORIES, STAFF, WARDS } from "../data/mock.js";
+import { CATEGORIES } from "../data/mock.js";
 
 import type { Category } from "../data/mock.js";
 
@@ -22,7 +22,7 @@ export function openNewCareModal(): void {
     size: "md",
 
     render: () => {
-      const onSubmit = (event: SubmitEvent): void => {
+      const onSubmit = async (event: SubmitEvent): Promise<void> => {
         event.preventDefault();
 
         const form = event.currentTarget as HTMLFormElement;
@@ -49,7 +49,12 @@ export function openNewCareModal(): void {
           return;
         }
 
-        addCare({
+        const botao = form.querySelector<HTMLButtonElement>(
+          "button[type=submit]",
+        );
+        if (botao) botao.disabled = true; // evita criar a tarefa duas vezes
+
+        const ok = await addCare({
           patientId: patient.id,
           title: String(data.get("title") ?? "").trim(),
           time: String(data.get("time") ?? ""),
@@ -59,8 +64,12 @@ export function openNewCareModal(): void {
           priority,
         });
 
-        closeModal();
+        if (ok) closeModal();
+        else if (botao) botao.disabled = false; // deu erro: mantém o modal e o que foi digitado
       };
+
+      const { wards, staff } = getState();
+      const nomesDaEquipe = staff.map((e) => e.nome);
 
       const form = h(
         "form",
@@ -72,8 +81,8 @@ export function openNewCareModal(): void {
         Field({
           label: "Ala",
           name: "ward",
-          options: WARDS,
-          value: WARDS[0],
+          options: wards,
+          value: wards[0],
         }),
 
         h(
@@ -124,8 +133,8 @@ export function openNewCareModal(): void {
           Field({
             label: "Responsável",
             name: "responsible",
-            options: STAFF,
-            value: STAFF[0],
+            options: nomesDaEquipe,
+            value: nomesDaEquipe[0],
             hint: "Profissional ou turno que executa",
           }),
 

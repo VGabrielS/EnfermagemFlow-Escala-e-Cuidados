@@ -1,6 +1,6 @@
 import { h } from "../utils/dom.js";
-import { SHIFT } from "../data/mock.js";
 import { getState, getVisibleCares, isChief, setFilter } from "../store.js";
+import { shiftHourLabels } from "../utils/time.js";
 import { FILTERS, careState, progressOf } from "../utils/care.js";
 
 import type { Care } from "../data/mock.js";
@@ -25,10 +25,6 @@ interface FilterDefinition {
   label: string;
   match: (state: ReturnType<typeof careState>) => boolean;
 }
-
-// Configurações
-
-const HOUR_LABELS: string[] = ["19h", "21h", "23h", "01h", "03h", "05h", "07h"];
 
 // Progresso do plantão
 
@@ -55,7 +51,7 @@ function ShiftProgress(cares: Care[], now: string): HTMLElement {
         h(
           "span",
           {},
-          `${SHIFT.name} · ${done} de ${total} cuidados registrados`,
+          `${getState().shift.name} · ${done} de ${total} cuidados registrados`,
         ),
 
         h("span", { class: "progress__now" }, `Agora ${now}`),
@@ -84,7 +80,7 @@ function ShiftProgress(cares: Care[], now: string): HTMLElement {
           "aria-hidden": "true",
         },
 
-        HOUR_LABELS.map((label) => h("span", {}, label)),
+        shiftHourLabels().map((label) => h("span", {}, label)),
       ),
     ),
   ) as HTMLElement;
@@ -137,13 +133,13 @@ function Toolbar(cares: Care[], now: string, view: ViewMode): HTMLElement {
 // Visão geral do plantão
 
 export function ShiftOverview(view: ViewMode): Node[] {
-  const { now } = getState();
+  const { now, shift } = getState();
   const cares = getVisibleCares();
 
   return [
     PageHeader(
       isChief() ? "Todas as alas" : "Meus leitos",
-      `${SHIFT.name}, ${SHIFT.window} · ${SHIFT.date}`,
+      `${shift.name}, ${shift.window} · ${shift.date}`,
     ),
 
     ShiftProgress(cares, now),

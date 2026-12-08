@@ -83,6 +83,21 @@ export function Sidebar(current: ProtectedRoute): HTMLElement {
         : item,
   );
 
+    // "Todas as alas": volta à grade completa, com o total de pendentes
+  const allWardsItem = h(
+    "a",
+    {
+      class: `nav-item${current === "aprazamento" ? " is-active" : ""}`,
+      href: "#/aprazamento",
+    },
+    "Todas as alas",
+    h(
+      "span",
+      { class: "nav-item__count" },
+      cares.filter((care) => !care.done).length,
+    ),
+  );
+
   const wardItems = wards.map((ward) =>
     h(
       "button",
@@ -138,8 +153,8 @@ export function Sidebar(current: ProtectedRoute): HTMLElement {
       isChief() ? "Alas · pendentes" : "Meus leitos · pendentes",
     ),
 
-    isChief() ? wardItems : bedItems,
-
+    isChief() ? [allWardsItem, ...wardItems] : bedItems,
+    
     h("div", { class: "sidebar__spacer" }),
 
     // Alternância de tema

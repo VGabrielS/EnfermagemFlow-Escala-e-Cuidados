@@ -11,6 +11,7 @@
   justify-content: space-between;
   padding: 12px 16px;
   color: #fff;
+  border-bottom: 3px solid red;
 }
 
 .topbar__brand {
@@ -18,12 +19,57 @@
   font-weight: 700;
 }
 
-.menu-toggle {
+.topbar__brand span {
+  color: red;
+}
+
+/* .menu-toggle {
   padding: 6px 12px;
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: var(--radius-s);
   color: #fff;
+} */
+
+.menu-toggle {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: #fff;
+  border-radius: 0.375rem;
+  cursor: pointer;
+  transition: 0.2s;
+  border: none;
+}
+
+/* os três traços */
+.menu-toggle::after {
+  content: "";
+  display: block;
+  width: 1.125rem;
+  height: 2px;
+  border-radius: 0.375rem;
+  background: currentColor;
+  box-shadow:
+    0 6px currentColor,
+    0 -6px currentColor;
+  transition: 0.2s;
+}
+
+.menu-toggle:hover,
+.menu-toggle:focus-visible,
+.menu-toggle[aria-expanded="true"] {
+  color: var(--c-danger);
+}
+
+/* aberto: os traços viram três pontos */
+.menu-toggle[aria-expanded="true"]::after {
+  width: 4px;
+  height: 4px;
+  transform: rotate(-90deg);
 }
 
 .backdrop {
@@ -45,11 +91,18 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  width: 260px;
+  width: 280px;
   padding: 22px 16px 18px;
   overflow-y: auto;
   color: #fff;
   background: var(--c-sidebar);
+  /* background: linear-gradient(
+    180deg,
+    #07549a 0%,
+    #17477f 35%,
+    #713b68 70%,
+    #c8102e 100%
+  ); */
   visibility: hidden;
   transform: translateX(-100%);
   transition:
@@ -70,9 +123,23 @@
   padding: 0 0 22px 6px;
 }
 
+#sidebar .nav-item {
+  justify-content: flex-start;
+  gap: 10px;
+}
+
 .sidebar__brand-name {
   font-size: 20px;
   font-weight: 700;
+}
+
+.sidebar__brand-name span {
+  background: red;
+  color: #fff;
+  padding: 2px;
+  border-radius: 5px;
+  padding-left: 5px;
+  transform: rotate(45deg);
 }
 
 .sidebar__tagline {
@@ -141,13 +208,47 @@
   min-width: 0;
   padding: 20px 16px 32px;
   background: var(--c-bg);
-  border-radius: 18px 18px 0 0;
+  z-index: 0;
+  position: relative;
+}
+
+/* .content::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("../imgs/enfermagemflow-fundo.svg") center /
+    min(70vh, 80%, 700px) no-repeat;
+
+  opacity: 0.08;
+  pointer-events: none;
+  z-index: -1;
+} */
+
+.content::after {
+  content: "";
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  width: 100px;
+  height: 100px;
+  background: url("../imgs/logo.svg") center / contain no-repeat;
+  /* opacity: 0.6; */
+  pointer-events: none;
+  z-index: -1;
+}
+
+html[data-theme="dark"] .content::after {
+  background: url("../imgs/logo-fundo-escuro.svg") center / contain no-repeat;
 }
 
 .page-header {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.page-header .controls-header {
+  flex-direction: column;
 }
 
 .page-header__title {
@@ -161,11 +262,14 @@
   color: var(--c-muted);
 }
 
-@media (min-width: 640px) {
+@media (min-width: 740px) {
   .page-header {
     flex-direction: row;
     align-items: flex-start;
     justify-content: space-between;
+  }
+  .page-header .controls-header {
+    flex-direction: row;
   }
 }
 

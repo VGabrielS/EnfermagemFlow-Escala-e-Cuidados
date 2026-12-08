@@ -7,16 +7,33 @@
 
 .login__panel {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   gap: 28px;
   padding: 28px 24px;
   color: #fff;
   background: var(--c-sidebar);
+  border-top: 6px solid red;
+  min-height: 200px;
+  align-items: end;
+  justify-content: center;
+  flex-wrap: wrap;
 }
 
 .login__brand-name {
   font-size: 24px;
   font-weight: 700;
+}
+
+.login__brand-name span {
+  color: red;
+}
+
+.login__form .btn--primary {
+  background-color: red;
+}
+
+.login__form .btn--primary:hover {
+  background-color: rgba(255, 0, 0, 0.589);
 }
 
 .login__tagline {
@@ -31,8 +48,12 @@
   font-size: 15px;
 }
 
+.login__clock p:not(.login__time) {
+  display: none;
+}
+
 .login__time {
-  font-size: clamp(56px, 18vw, 96px);
+  font-size: clamp(36px, 14vw, 56px);
   font-weight: 600;
   line-height: 1.1;
 }
@@ -40,6 +61,7 @@
 .login__notice {
   max-width: 320px;
   font-size: 13px;
+  display: none;
 }
 
 .login__main {
@@ -84,6 +106,18 @@
     justify-content: space-between;
     width: 492px;
     padding: 46px;
+  }
+
+  .login__notice {
+    display: block;
+  }
+
+  .login__clock p:not(.login__time) {
+    display: block;
+  }
+
+  .login__time {
+    font-size: clamp(56px, 18vw, 96px);
   }
 }
 
@@ -739,6 +773,32 @@
   font-weight: 500;
 }
 
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.history-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid #d9dde3;
+  border-radius: 8px;
+  cursor: pointer;
+  background-color: var(--c-surface);
+}
+
+.history-card:hover,
+.history-card:focus-visible {
+  border-color: #0b53a0;
+}
+
 @media (min-width: 480px) {
   .form-row {
     grid-template-columns: 1fr 1fr;
@@ -756,4 +816,57 @@
   .history-form__actions {
     grid-column: 1 / -1;
   }
+}
+
+.team {
+  margin-top: 1rem;
+  border: 1px solid #8884;
+  border-radius: 8px;
+  overflow-x: auto;
+}
+.team__row {
+  display: grid;
+  grid-template-columns: 2fr 2fr 1fr 1fr 120px; /* última coluna fixa */
+  gap: 1rem;
+  align-items: center;
+  padding: 1rem;
+  border-bottom: 1px solid #8884;
+  min-width: 600px;
+}
+
+.team__row > :nth-child(1),
+.team__row > :nth-child(2),
+.team__row > :nth-child(3),
+.team__row > :nth-child(4),
+.team__row > :nth-child(5) {
+  justify-self: center;
+  text-align: center;
+}
+
+.team__row--head {
+  font-size: 0.85rem;
+  opacity: 0.7;
+  font-weight: 700;
+}
+.team__beds {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.team__bed {
+  border: 1px solid #8884;
+  border-radius: 6px;
+  padding: 0.25rem 0.5rem;
+  font-weight: 700;
+}
+.team .is-late {
+  color: #d71600;
+}
+
+.team button:hover {
+  color: red;
+}
+
+.report-stats {
+  justify-content: center;
 }

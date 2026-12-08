@@ -1,21 +1,32 @@
 import { h } from "../utils/dom.js";
 
-import { getState, logout, toggleTheme } from "../store.js";
+import {
+  getState,
+  getVisiblePatients,
+  isChief,
+  logout,
+  toggleTheme,
+} from "../store.js";
+
+import { WARDS } from "../data/mock.js";
 
 import type { Patient } from "../data/mock.js";
 
 import { openPatientModal } from "../modals/PatientModal.js";
 
+import { openShiftReportModal } from "../modals/shiftReportModal.js";
+
+import { openWardModal } from "../modals/wardModal.js";
+
 // Tipos
 
-type Route = "aprazamento" | "leitos" | "pacientes";
+type Route = "aprazamento" | "leitos" | "pacientes" | "relatorios" | "equipe";
+type ProtectedRoute = Route;
 
 interface NavItem {
   route: Route;
   label: string;
 }
-
-type ProtectedRoute = "aprazamento" | "leitos" | "pacientes";
 
 // Itens de navegação
 
@@ -23,6 +34,8 @@ const NAV: NavItem[] = [
   { route: "aprazamento", label: "Aprazamento" },
   { route: "leitos", label: "Lista por leito" },
   { route: "pacientes", label: "Meus pacientes" },
+  { route: "equipe", label: "Equipe" },
+  { route: "relatorios", label: "Relatórios" },
 ];
 
 // Link de navegação
@@ -35,6 +48,7 @@ const navLink = ({ route, label }: NavItem, current: Route): HTMLElement =>
       href: `#/${route}`,
       "aria-current": route === current ? "page" : null,
     },
+    h("img", { src: `./src/imgs/${route}.svg` }),
     label,
   ) as HTMLElement;
 
@@ -59,6 +73,35 @@ const patientLink = (patient: Patient, pending: number): HTMLElement =>
 export function Sidebar(current: ProtectedRoute): HTMLElement {
   const { patients, cares, user, theme } = getState();
 
+  const pendingOf = (patientId: string): number =>
+    cares.filter((care) => care.patientId === patientId && !care.done).length;
+
+  const nav = NAV.filter((item) => item.route !== "equipe" || isChief()).map(
+    (item) =>
+      isChief() && item.route === "pacientes"
+        ? { ...item, label: "Pacientes" }
+        : item,
+  );
+
+  const wardItems = WARDS.map((ward) =>
+    h(
+      "button",
+      { type: "button", class: "nav-item", onClick: () => openWardModal(ward) },
+      ward,
+      h(
+        "span",
+        { class: "nav-item__count" },
+        patients
+          .filter((patient) => patient.ward === ward)
+          .reduce((total, patient) => total + pendingOf(patient.id), 0),
+      ),
+    ),
+  );
+
+  const bedItems = getVisiblePatients().map((patient) =>
+    patientLink(patient, pendingOf(patient.id)),
+  );
+
   return h(
     "nav",
     {
@@ -73,26 +116,29 @@ export function Sidebar(current: ProtectedRoute): HTMLElement {
       "div",
       { class: "sidebar__brand" },
 
-      h("span", { class: "sidebar__brand-name" }, "EnfermagemFlow"),
+      h(
+        "span",
+        { class: "sidebar__brand-name" },
+        "Enfermagem ",
+        h("span", {}, "Flow"),
+      ),
 
       h("span", { class: "sidebar__tagline" }, "Escala e cuidados"),
     ),
 
     // Navegação principal
 
-    NAV.map((item) => navLink(item, current)),
+    nav.map((item) => navLink(item, current)),
 
-    // Lista de leitos
+    // Alas (chefe) ou leitos (enfermeiro)
 
-    h("p", { class: "nav-title" }, "Meus leitos · pendentes"),
-
-    patients.map((patient) =>
-      patientLink(
-        patient,
-        cares.filter((care) => care.patientId === patient.id && !care.done)
-          .length,
-      ),
+    h(
+      "p",
+      { class: "nav-title" },
+      isChief() ? "Alas · pendentes" : "Meus leitos · pendentes",
     ),
+
+    isChief() ? wardItems : bedItems,
 
     h("div", { class: "sidebar__spacer" }),
 
@@ -102,11 +148,14 @@ export function Sidebar(current: ProtectedRoute): HTMLElement {
       "button",
       {
         type: "button",
-        class: "nav-item",
+        class: "nav-item btn-mode",
         "aria-pressed": String(theme === "dark"),
         onClick: toggleTheme,
       },
-      "Modo noturno",
+      h("img", {
+        src: `${theme === "dark" ? "./src/imgs/sun.svg" : "./src/imgs/dark.svg"}`,
+      }),
+      theme === "dark" ? "Modo diurno" : "Modo noturno",
     ),
 
     // Logout
@@ -118,6 +167,9 @@ export function Sidebar(current: ProtectedRoute): HTMLElement {
         class: "nav-item",
         onClick: logout,
       },
+      h("img", {
+        src: "./src/imgs/logout.svg",
+      }),
       "Sair",
     ),
 

@@ -1,7 +1,6 @@
 import { h } from "../utils/dom.js";
-import { getState, setFilter } from "../store.js";
+import { getState, getVisibleCares, isChief, setFilter } from "../store.js";
 import { shiftHourLabels } from "../utils/time.js";
-
 import { FILTERS, careState, progressOf } from "../utils/care.js";
 
 import type { Care } from "../data/mock.js";
@@ -134,10 +133,14 @@ function Toolbar(cares: Care[], now: string, view: ViewMode): HTMLElement {
 // Visão geral do plantão
 
 export function ShiftOverview(view: ViewMode): Node[] {
-  const { cares, now, shift } = getState();
+  const { now, shift } = getState();
+  const cares = getVisibleCares();
 
   return [
-    PageHeader("Meus leitos", `${shift.name}, ${shift.window} · ${shift.date}`),
+    PageHeader(
+      isChief() ? "Todas as alas" : "Meus leitos",
+      `${shift.name}, ${shift.window} · ${shift.date}`,
+    ),
 
     ShiftProgress(cares, now),
 

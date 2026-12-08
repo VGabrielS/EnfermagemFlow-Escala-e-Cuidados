@@ -1,5 +1,5 @@
 :root {
-  --font: 'Montserrat', system-ui, sans-serif;
+  --font: "Montserrat", system-ui, sans-serif;
 
   --c-primary: #0b54a0;
   --c-sidebar: #0b54a0;
@@ -36,10 +36,10 @@
   --radius-xl: 12px;
   --radius-pill: 16px;
   --shadow-modal: 0 12px 32px rgba(0, 0, 0, 0.18);
-  --sidebar-w: 229px;
+  --sidebar-w: 240px;
 }
 
-:root[data-theme='dark'] {
+:root[data-theme="dark"] {
   --c-primary: #2a74c8;
   --c-sidebar: #0a2f57;
   --c-overlay: rgba(5, 18, 33, 0.85);

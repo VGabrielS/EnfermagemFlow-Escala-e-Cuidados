@@ -196,9 +196,11 @@ export async function loadHistory(patientId: string): Promise<void> {
 
   emit();
 }
+let carregando = 0;
 
 // Carrega e trata os erros: sessão vencida volta ao login; outros viram aviso na tela.
 async function recarregar(): Promise<void> {
+  carregando++;
   try {
     await carregarDados();
   } catch (erro) {
@@ -209,6 +211,8 @@ async function recarregar(): Promise<void> {
     console.error(erro);
     state.notice =
       erro instanceof ApiError ? erro.message : "erro ao carregar os dados";
+  } finally {
+    carregando--;
   }
 
   emit();
@@ -511,9 +515,68 @@ export function assignNurse(patientId: string, name: string): Promise<boolean> {
     }),
   );
 }
+// Atualização automática (polling)
+
+const INTERVALO = 30_000; // cuidados e plantão: a cada 30 s
+const LIMPAR_HISTORICO_A_CADA = 4; // históricos guardados: refeitos a cada 2 min
+
+let atualizacao: number | undefined;
+let voltas = 0;
+let redesenhoPendente = false;
+
+// "Foto" do que aparece na tela, para só redesenhar quando algo mudou
+const assinatura = (): string =>
+  JSON.stringify([
+    state.shift.startISO,
+    state.shiftClosed,
+    state.notice,
+    state.wards,
+    state.staff,
+    state.patients,
+    state.cares,
+  ]);
+
+function redesenharSePuder(): void {
+  // Modal aberto: espera fechar, para não apagar o que está sendo digitado
+  if (document.querySelector(".overlay")) {
+    redesenhoPendente = true;
+    return;
+  }
+  redesenhoPendente = false;
+  emit();
+}
+
+async function atualizarDados(): Promise<void> {
+  if (redesenhoPendente) redesenharSePuder();
+
+  // Só com alguém logado, aba visível e nenhuma carga em andamento
+  if (!state.user || !getToken() || document.hidden || carregando > 0) return;
+
+  voltas++;
+  if (voltas % LIMPAR_HISTORICO_A_CADA === 0) historicosCarregados.clear();
+
+  const antes = assinatura();
+  carregando++;
+
+  try {
+    await carregarDados();
+  } catch (erro) {
+    if (erro instanceof ApiError && erro.status === 401) {
+      logout(); // sessão vencida: volta ao login
+      return;
+    }
+    // Falha de rede: fica quieto e tenta de novo na próxima volta
+    console.warn("atualização automática falhou", erro);
+    return;
+  } finally {
+    carregando--;
+  }
+
+  if (!state.user) return; // saiu durante a carga
+  if (assinatura() !== antes) redesenharSePuder();
+}
 
 // Sessão
-
 // Chamar uma vez no main.ts, ao iniciar o app.
 export async function iniciarSessao(): Promise<void> {
   if (state.user && !getToken()) {
@@ -524,5 +587,14 @@ export async function iniciarSessao(): Promise<void> {
 
   if (relogio === undefined) {
     relogio = window.setInterval(atualizarRelogio, 30_000);
+  }
+
+  if (atualizacao === undefined) {
+    atualizacao = window.setInterval(() => void atualizarDados(), INTERVALO);
+
+    // Voltou para a aba: atualiza na hora, sem esperar a próxima volta
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) void atualizarDados();
+    });
   }
 }

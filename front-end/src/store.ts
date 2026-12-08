@@ -1,4 +1,3 @@
-import { USERS } from "./data/mock.js";
 import { api, ApiError, getToken, setToken } from "./api.js";
 import { setShiftStartHour } from "./utils/time.js";
 import {
@@ -97,9 +96,8 @@ const state: AppState = {
   shiftClosed: false,
   reports: [],
 
-  users:
-    safe(() => JSON.parse(localStorage.getItem(KEYS.users) ?? "null")) ??
-    structuredClone(USERS),
+    users:
+    safe(() => JSON.parse(localStorage.getItem(KEYS.users) ?? "null")) ?? [],
 };
 
 document.documentElement.dataset.theme = state.theme;

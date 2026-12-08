@@ -25,7 +25,6 @@ export function openShiftReportModal(): void {
     render: () => {
       const state = getState();
 
-      // Depois de encerrado, mostra o que foi registrado
       // Depois de encerrado, mostra o relatório gravado no servidor
       const saved = state.shiftClosed
         ? state.reports.find(

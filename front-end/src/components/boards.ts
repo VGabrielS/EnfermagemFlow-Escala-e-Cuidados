@@ -1,5 +1,5 @@
 import { h } from "../utils/dom.js";
-import { getState } from "../store.js";
+import { getState, getVisibleCares } from "../store.js";
 
 import { byTime, careState } from "../utils/care.js";
 
@@ -105,7 +105,8 @@ function BoardRow({
 // Painéis de atenção
 
 export function AttentionBoards(): HTMLElement {
-  const { cares, patients, now } = getState();
+  const { patients, now } = getState();
+  const cares = getVisibleCares();
 
   // Localiza o paciente associado ao cuidado
 

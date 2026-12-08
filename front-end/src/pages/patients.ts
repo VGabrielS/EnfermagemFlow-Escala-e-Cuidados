@@ -1,5 +1,5 @@
 import { h, plural } from "../utils/dom.js";
-import { getState } from "../store.js";
+import { getState, getVisiblePatients, isChief } from "../store.js";
 
 import {
   careState,
@@ -93,11 +93,7 @@ function PatientCard(
 
         h("h2", { class: "patient-card__name" }, patient.name),
 
-        h(
-          "p",
-          { class: "patient-card__info" },
-            patientInfo(patient),
-        ),
+        h("p", { class: "patient-card__info" }, patientInfo(patient)),
       ),
 
       h(
@@ -193,11 +189,12 @@ function PatientCard(
 // Página de pacientes
 
 export function PatientsPage(): Node[] {
-  const { patients, cares, now } = getState();
+  const { cares, now } = getState();
+  const patients = getVisiblePatients();
 
   return [
     PageHeader(
-      "Meus pacientes",
+      isChief() ? "Pacientes" : "Meus pacientes",
       `${plural(patients.length, "leito ocupado", "leitos ocupados")} · ${now}`,
     ),
 

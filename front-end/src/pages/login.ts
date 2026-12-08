@@ -55,7 +55,12 @@ export function LoginPage(): HTMLElement {
         "div",
         {},
 
-        h("p", { class: "login__brand-name" }, "EnfermagemFlow"),
+        h(
+          "p",
+          { class: "login__brand-name" },
+          "Enfermagem",
+          h("span", {}, "Flow"),
+        ),
 
         h("p", { class: "login__tagline" }, "Escala e cuidados"),
       ),

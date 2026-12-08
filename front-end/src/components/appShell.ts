@@ -1,10 +1,7 @@
 import { h } from "../utils/dom.js";
 import { Sidebar } from "./sidebar.js";
 import { getState } from "../store.js";
-
-// Tipos
-
-type ProtectedRoute = "aprazamento" | "leitos" | "pacientes";
+import type { ProtectedRoute } from "../types/routes.js";
 
 // Estrutura principal da aplicação
 
@@ -13,17 +10,14 @@ export function AppShell(route: ProtectedRoute, content: Node[]): HTMLElement {
 
   let app: HTMLElement;
 
-  const toggle = h(
-    "button",
-    {
-      type: "button",
-      class: "menu-toggle",
-      "aria-controls": "sidebar",
-      "aria-expanded": "false",
-      onClick: () => setOpen(!app.classList.contains("is-menu-open")),
-    },
-    "Menu",
-  ) as HTMLButtonElement;
+  const toggle = h("button", {
+    type: "button",
+    class: "menu-toggle",
+    "aria-label": "Menu",
+    "aria-controls": "sidebar",
+    "aria-expanded": "false",
+    onClick: () => setOpen(!app.classList.contains("is-menu-open")),
+  }) as HTMLButtonElement;
 
   // Abre ou fecha o menu
 
@@ -43,7 +37,12 @@ export function AppShell(route: ProtectedRoute, content: Node[]): HTMLElement {
       "header",
       { class: "topbar" },
 
-      h("span", { class: "topbar__brand" }, "EnfermagemFlow"),
+      h(
+        "span",
+        { class: "topbar__brand" },
+        "Enfermagem",
+        h("span", {}, "Flow"),
+      ),
 
       toggle,
     ),

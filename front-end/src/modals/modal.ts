@@ -1,5 +1,5 @@
 import { h } from "../utils/dom.js";
-import { subscribe } from "../store.js";
+import { getState, subscribe } from "../store.js";
 
 // Tipos
 
@@ -8,6 +8,7 @@ type ModalSize = "sm" | "md" | "lg" | "xl";
 interface ModalView {
   title: string;
   content: Node[];
+  onBack?: (() => void) | undefined;
 }
 
 interface ModalRenderProps {
@@ -19,6 +20,8 @@ interface ModalOptions {
   size?: ModalSize;
   render: (props: ModalRenderProps) => ModalView;
 }
+
+const { theme } = getState();
 
 // Controle do modal ativo
 
@@ -41,6 +44,25 @@ export function openModal({ size = "md", render }: ModalOptions): void {
 
   const body = h("div", { class: "modal__body" });
 
+  let goBack: (() => void) | undefined;
+
+  const back = h(
+    "button",
+    {
+      type: "button",
+      class: "modal__back",
+      "aria-label": "Voltar",
+      onClick: () => goBack?.(),
+    },
+    h("img", {
+      src:
+        getState().theme === "dark"
+          ? "./src/imgs/voltar.svg"
+          : "./src/imgs/voltar-dark.svg",
+      alt: "",
+    }),
+  ) as HTMLButtonElement;
+
   const close = h(
     "button",
     {
@@ -61,7 +83,12 @@ export function openModal({ size = "md", render }: ModalOptions): void {
       "aria-labelledby": "modal-title",
       tabIndex: -1,
     },
-    h("div", { class: "modal__header" }, title, close),
+    h(
+      "div",
+      { class: "modal__header" },
+      h("div", { class: "modal__heading" }, back, title),
+      close,
+    ),
     body,
   );
 
@@ -83,6 +110,8 @@ export function openModal({ size = "md", render }: ModalOptions): void {
     });
 
     title.textContent = view.title;
+    goBack = view.onBack;
+    back.hidden = !view.onBack;
     body.replaceChildren(...view.content);
   };
 

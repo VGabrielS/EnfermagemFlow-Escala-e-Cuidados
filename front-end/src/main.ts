@@ -1,5 +1,4 @@
-import { getState, iniciarSessao, subscribe } from "./store.js";
-
+import { getState, isChief, iniciarSessao, subscribe } from "./store.js";
 import { AppShell } from "./components/appShell.js";
 import { closeModal } from "./modals/modal.js";
 
@@ -7,6 +6,8 @@ import { BedListPage } from "./pages/bedList.js";
 import { LoginPage } from "./pages/login.js";
 import { PatientsPage } from "./pages/patients.js";
 import { SchedulePage } from "./pages/schedule.js";
+import { ReportsPage } from "./pages/reports.js";
+import { TeamPage } from "./pages/team.js";
 
 import type { AppRoute, ProtectedRoute } from "./types/routes.js";
 
@@ -20,6 +21,8 @@ const PAGES: Record<ProtectedRoute, PageComponent> = {
   aprazamento: SchedulePage,
   leitos: BedListPage,
   pacientes: PatientsPage,
+  relatorios: ReportsPage,
+  equipe: TeamPage,
 };
 
 // Elemento principal da aplicação
@@ -60,7 +63,7 @@ function render(): void {
 
   // Verifica se a rota existe
 
-  if (!(route in PAGES)) {
+  if (!(route in PAGES) || (route === "equipe" && !isChief())) {
     redirect("aprazamento");
     return;
   }
@@ -98,4 +101,4 @@ subscribe(render);
 // Inicialização
 
 render();
-void iniciarSessao()
+void iniciarSessao();

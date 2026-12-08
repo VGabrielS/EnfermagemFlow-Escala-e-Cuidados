@@ -1,3 +1,5 @@
+import { USERS } from "./data/mock.js";
+import { buildReport, saveReport } from "./utils/report.js";
 import { api, ApiError, getToken, setToken } from "./api.js";
 import { setShiftStartHour } from "./utils/time.js";
 import {
@@ -23,16 +25,11 @@ import type {
 
 import type { Patient, Care, HistoryEntry } from "./data/mock.js";
 
+import type { AppUser } from "./types/user.js";
 // Tipos
 
 type Theme = "light" | "dark";
 type Filter = "all" | "pending" | "completed";
-
-interface AppUser {
-  name: string;
-  role: string;
-  coren: string;
-}
 
 interface AppState {
   now: string;
@@ -42,10 +39,13 @@ interface AppState {
   shift: Shift;
   notice: string | null;
   wards: string[];
-  staff: Ref[]; 
+  staff: Ref[];
   patients: Patient[];
   cares: Care[];
   history: HistoryEntry[];
+  closedBy: string[];
+  readonly shiftClosed: boolean;
+  users: AppUser[];
 }
 
 type NewCare = Omit<Care, "id" | "done" | "stepOneDone">;
@@ -55,6 +55,9 @@ type NewCare = Omit<Care, "id" | "done" | "stepOneDone">;
 const KEYS = {
   user: "ef:user",
   theme: "ef:theme",
+  closedBy: "ef:closed-by",
+  users: "ef:users",
+  nurses: "ef:nurses",
 };
 
 const listeners = new Set<() => void>();
@@ -79,7 +82,8 @@ const state: AppState = {
   filter: "all",
   user: safe(() => {
     const stored = sessionStorage.getItem(KEYS.user);
-    return stored ? (JSON.parse(stored) as AppUser) : null;
+    const user = stored ? (JSON.parse(stored) as AppUser) : null;
+    return user?.profile ? user : null; // descarta sessão antiga, sem perfil
   }),
   theme: safe(() => localStorage.getItem(KEYS.theme) as Theme) ?? "light",
   shift: shiftInicial,
@@ -89,6 +93,21 @@ const state: AppState = {
   patients: [],
   cares: [],
   history: [],
+  closedBy:
+    safe(() => JSON.parse(localStorage.getItem(KEYS.closedBy) ?? "[]")) ?? [],
+
+  // fechado se o próprio usuário ou a chefe encerrou
+  get shiftClosed(): boolean {
+    return (
+      this.closedBy.includes(this.user?.coren ?? "") ||
+      this.users.some(
+        (u) => u.profile === "chefe" && this.closedBy.includes(u.coren),
+      )
+    );
+  },
+  users:
+    safe(() => JSON.parse(localStorage.getItem(KEYS.users) ?? "null")) ??
+    structuredClone(USERS),
 };
 
 document.documentElement.dataset.theme = state.theme;
@@ -126,7 +145,8 @@ async function carregarDados(): Promise<void> {
     api<{ dados: PacienteAPI[] }>("/pacientes"),
     api<PlantaoAPI>("/plantao/atual").catch((erro: unknown) => {
       // Entrou sem escala neste plantão: não é erro, só não há cuidados para mostrar.
-      if (erro instanceof ApiError && erro.codigo === "SEM_PLANTAO") return null;
+      if (erro instanceof ApiError && erro.codigo === "SEM_PLANTAO")
+        return null;
       throw erro;
     }),
   ]);
@@ -134,6 +154,14 @@ async function carregarDados(): Promise<void> {
   state.wards = alas.dados.map((ala) => ala.nome);
   state.staff = enfermeiros.dados;
   state.patients = pacientes.dados.map(toPatient);
+
+  // recupera as trocas de enfermeiro salvas
+  const savedNurses: Record<string, string> =
+    safe(() => JSON.parse(localStorage.getItem(KEYS.nurses) ?? "{}")) ?? {};
+
+  state.patients.forEach((patient) => {
+    patient.nurse = savedNurses[patient.id] ?? patient.nurse;
+  });
 
   if (plantao) {
     aplicarPlantao(shiftFromPlantao(plantao));
@@ -154,18 +182,21 @@ async function carregarDados(): Promise<void> {
       : Promise.resolve({ dados: [] as TarefaAPI[] }),
     Promise.all(
       state.patients.map((paciente) =>
-        api<{ dados: RegistroAPI[] }>(`/pacientes/${paciente.id}/registros`).then(
-          (r) =>
-            r.dados.map((registro) =>
-              toHistory(registro, paciente.id, state.shift),
-            ),
+        api<{ dados: RegistroAPI[] }>(
+          `/pacientes/${paciente.id}/registros`,
+        ).then((r) =>
+          r.dados.map((registro) =>
+            toHistory(registro, paciente.id, state.shift),
+          ),
         ),
       ),
     ),
   ]);
 
   state.cares = tarefas.dados
-    .filter((t) => t.status !== "cancelada" && idsDosPacientes.has(t.paciente.id))
+    .filter(
+      (t) => t.status !== "cancelada" && idsDosPacientes.has(t.paciente.id),
+    )
     .map(toCare);
 
   state.history = historicos.flat();
@@ -222,6 +253,7 @@ export async function login(
       name: r.enfermeiro.nome,
       role: CARGOS[r.enfermeiro.cargo],
       coren: r.enfermeiro.coren,
+      profile: r.enfermeiro.cargo,
     };
 
     safe(() => sessionStorage.setItem(KEYS.user, JSON.stringify(state.user)));
@@ -231,6 +263,19 @@ export async function login(
     return erro instanceof ApiError ? erro.message : "Erro inesperado.";
   }
 }
+
+export const isChief = (): boolean => state.user?.profile === "chefe";
+
+export const getVisiblePatients = (): Patient[] =>
+  isChief()
+    ? state.patients
+    : state.patients.filter((patient) => patient.nurse === state.user?.name);
+
+export const getVisibleCares = (): Care[] => {
+  const ids = new Set(getVisiblePatients().map((patient) => patient.id));
+
+  return state.cares.filter((care) => ids.has(care.patientId));
+};
 
 export function logout(): void {
   state.user = null;
@@ -298,14 +343,25 @@ async function executar(chamada: () => Promise<unknown>): Promise<boolean> {
 // Cuidados
 
 export function confirmMaterial(careId: string): Promise<boolean> {
-  return executar(() => api(`/tarefas/${careId}/material`, { method: "PATCH" }));
+  // só executa se o plantão estiver aberto
+  if (state.shiftClosed) return Promise.resolve(false);
+
+  return executar(() =>
+    api(`/tarefas/${careId}/material`, { method: "PATCH" }),
+  );
 }
 
 export function completeCare(careId: string): Promise<boolean> {
-  return executar(() => api(`/tarefas/${careId}/concluir`, { method: "PATCH" }));
+  if (state.shiftClosed) return Promise.resolve(false);
+
+  return executar(() =>
+    api(`/tarefas/${careId}/concluir`, { method: "PATCH" }),
+  );
 }
 
 export function addCare(data: NewCare): Promise<boolean> {
+  if (state.shiftClosed || !isChief()) return Promise.resolve(false);
+
   // ⚠ confira os nomes dos campos de Care (title, procedure, time, category...)
   const responsavel = state.staff.find((e) => e.nome === data.responsible);
 
@@ -331,7 +387,7 @@ export function addHistory(
   patientId: string,
   { type, text }: Pick<HistoryEntry, "type" | "text">,
 ): Promise<boolean> {
-  if (!state.user) return Promise.resolve(false);
+  if (state.shiftClosed || !state.user) return Promise.resolve(false);
 
   return executar(() =>
     api(`/pacientes/${patientId}/registros`, {
@@ -356,6 +412,105 @@ function atualizarRelogio(): void {
 
   emit();
 }
+
+// Encerra o plantão
+
+export function closeShift(): void {
+  if (state.shiftClosed || !state.user) return;
+
+  // a chefe também registra o relatório de quem ainda não encerrou
+  const closing = isChief()
+    ? [
+        state.user,
+        ...state.users.filter(
+          (u) =>
+            u.profile === "enfermeiro" && !state.closedBy.includes(u.coren),
+        ),
+      ]
+    : [state.user];
+
+  closing.forEach((user) => {
+    saveReport(
+      buildReport({
+        cares: state.cares,
+        patients: state.patients,
+        now: state.now,
+        user,
+      }),
+    );
+    state.closedBy.push(user.coren);
+  });
+
+  safe(() =>
+    localStorage.setItem(KEYS.closedBy, JSON.stringify(state.closedBy)),
+  );
+  emit();
+}
+
+// Verifica se o plantão está encerrado
+
+export function isShiftClosed(): boolean {
+  return state.shiftClosed;
+}
+
+// Equipe (somente a chefe)
+
+function saveTeam(): void {
+  safe(() => {
+    localStorage.setItem(KEYS.users, JSON.stringify(state.users));
+    localStorage.setItem(
+      KEYS.nurses,
+      JSON.stringify(
+        Object.fromEntries(state.patients.map((p) => [p.id, p.nurse])),
+      ),
+    );
+  });
+}
+
+export function addNurse(
+  data: Pick<AppUser, "name" | "coren" | "uf" | "email" | "ward">,
+): boolean {
+  if (!isChief() || state.users.some((u) => u.coren === data.coren)) {
+    return false;
+  }
+
+  state.users.push({
+    ...data,
+    role: "Enfermeira designada",
+    profile: "enfermeiro",
+  });
+
+  saveTeam();
+  emit();
+  return true;
+}
+
+export function removeNurse(coren: string): void {
+  const nurse = state.users.find((u) => u.coren === coren);
+
+  if (!isChief() || nurse?.profile !== "enfermeiro") return;
+
+  state.users = state.users.filter((u) => u.coren !== coren);
+  state.patients.forEach((p) => {
+    if (p.nurse === nurse.name) p.nurse = "";
+  });
+
+  saveTeam();
+  emit();
+}
+
+export function assignNurse(patientId: string, name: string): void {
+  const patient = state.patients.find((p) => p.id === patientId);
+
+  if (!isChief() || !patient) return;
+
+  patient.nurse = name;
+
+  saveTeam();
+  emit();
+}
+
+// Sessão
 
 // Chamar uma vez no main.ts, ao iniciar o app.
 export async function iniciarSessao(): Promise<void> {

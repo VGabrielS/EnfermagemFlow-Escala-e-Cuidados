@@ -1,8 +1,13 @@
 import { h, plural } from "../utils/dom.js";
-import { SHIFT } from "../data/mock.js";
 import { getState } from "../store.js";
 
-import { careState, caresOf, hasLate, nextDose } from "../utils/care.js";
+import {
+  careState,
+  caresOf,
+  hasLate,
+  nextDose,
+  patientInfo,
+} from "../utils/care.js";
 
 import type { Care, Patient } from "../data/mock.js";
 
@@ -91,7 +96,7 @@ function PatientCard(
         h(
           "p",
           { class: "patient-card__info" },
-          `${patient.age} anos · ${patient.ward}`,
+            patientInfo(patient),
         ),
       ),
 

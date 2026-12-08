@@ -61,7 +61,7 @@ export interface Patient {
   bed: string;
   name: string;
   shortName: string;
-  age: number;
+  age: number | null;
   ward: string;
   nurse: string;
   alerts: string[];

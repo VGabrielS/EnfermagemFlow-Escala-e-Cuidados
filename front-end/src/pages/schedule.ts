@@ -1,6 +1,6 @@
 import { h } from "../utils/dom.js";
 import { getState } from "../store.js";
-
+import { shiftHourLabels } from "../utils/time.js";
 import { FILTERS, careState, caresOf, hasLate } from "../utils/care.js";
 
 import { shiftOffset } from "../utils/time.js";
@@ -28,10 +28,8 @@ interface BedRowProps {
 
 // Horários da linha do tempo
 
-const HOURS: TimelineHour[] = Array.from({ length: 7 }, (_, index) => ({
-  offset: index * 2,
-  label: `${String((19 + index * 2) % 24).padStart(2, "0")}h`,
-}));
+const hoursOfShift = (): TimelineHour[] =>
+  shiftHourLabels().map((label, index) => ({ offset: index * 2, label }));
 
 // Marcação dos horários
 
@@ -106,7 +104,7 @@ function Timeline(): HTMLElement {
 
         h("span", { class: "timeline__bed-label" }, "Leito"),
 
-        HOURS.map(hourAt),
+        hoursOfShift().map(hourAt),
       ),
 
       // Leitos e cuidados

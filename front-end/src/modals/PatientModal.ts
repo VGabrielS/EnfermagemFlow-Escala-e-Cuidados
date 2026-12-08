@@ -5,7 +5,7 @@ import { RECORD_TYPES } from "../data/mock.js";
 
 import type { Patient, Care, HistoryEntry, RecordType } from "../data/mock.js";
 
-import { caresOf, nextDose } from "../utils/care.js";
+import { caresOf, nextDose, patientInfo } from "../utils/care.js";
 import { Button } from "../components/button.js";
 import { CareRow } from "../components/careRow.js";
 import { DoseTime } from "../components/doseTime.js";
@@ -122,20 +122,26 @@ function HistoryItem(entry: HistoryEntry): HTMLDivElement {
 // Aba: Histórico
 
 function HistoryTab({ patient, entries }: HistoryTabProps): Node[] {
-  const onSubmit = (event: SubmitEvent): void => {
+  const onSubmit = async (event: SubmitEvent): Promise<void> => {
     event.preventDefault();
 
     const form = event.currentTarget as HTMLFormElement;
     const data = new FormData(form);
 
     const text = String(data.get("text") ?? "").trim();
+    if (!text) return;
 
-    if (text) {
-      addHistory(patient.id, {
-        type: String(data.get("type") ?? "") as RecordType,
-        text,
-      });
-    }
+    const botao = form.querySelector<HTMLButtonElement>("button[type=submit]");
+    if (botao) botao.disabled = true; // evita registro duplicado
+
+    const ok = await addHistory(patient.id, {
+      type: String(data.get("type") ?? "") as RecordType,
+      text,
+    });
+
+    // Sucesso: o recarregar() já redesenha o modal com o formulário vazio.
+    // Erro: mantém o texto digitado e libera o botão.
+    if (!ok && botao) botao.disabled = false;
   };
 
   return [
@@ -246,7 +252,7 @@ export function openPatientModal(
               h(
                 "p",
                 { class: "muted-s" },
-                `${patient.age} anos · ${patient.ward}`,
+                patientInfo(patient),
               ),
             ),
 

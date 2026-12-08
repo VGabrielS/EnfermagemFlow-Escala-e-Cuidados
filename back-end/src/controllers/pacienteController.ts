@@ -1,25 +1,39 @@
- import { Request, Response } from 'express';
-  import { usuarioLogado } from '../middlewares/autenticador.js';
-  import { listarPacientesDoEnfermeiro } from '../services/pacienteService.js';
-  import { criarRegistro, listarRegistros } from '../services/registroService.js';
-  import { validarNovoRegistro } from '../validators/registroValidator.js';
-  import { validarId } from '../validators/tarefaValidator.js';
+import { Request, Response } from 'express';
+import { usuarioLogado } from '../middlewares/autenticador.js';
+import { listarPacientes } from '../services/pacienteService.js';
+import { criarRegistro, listarRegistros } from '../services/registroService.js';
+import { validarNovoRegistro } from '../validators/registroValidator.js';
+import { validarId } from '../validators/tarefaValidator.js';
+import { atualizarResponsavelPaciente } from '../services/pacienteService.js';
+import { validarAtualizacaoPaciente } from '../validators/pacienteValidator.js';
 
-  export async function getPacientes(_req: Request, res: Response): Promise<void> {
-    const usuario = usuarioLogado(res);
-    const pacientes = await listarPacientesDoEnfermeiro(usuario.id);
-    res.status(200).json({ dados: pacientes });
-  }
+export async function getPacientes(req: Request, res: Response): Promise<void> {
+  const usuario = usuarioLogado(res);
+  const alaIdRaw = req.query.ala_id;
+  const alaId =
+    typeof alaIdRaw === 'string' && alaIdRaw.trim() !== ''
+      ? validarId(alaIdRaw.trim())
+      : undefined;
 
-  export async function getRegistros(req: Request, res: Response): Promise<void> {
-    const pacienteId = validarId(req.params.id);
-    const registros = await listarRegistros(pacienteId);
-    res.status(200).json({ dados: registros });
-  }
+  const pacientes = await listarPacientes(usuario, { alaId });
+  res.status(200).json({ dados: pacientes });
+}
 
-  export async function postRegistro(req: Request, res: Response): Promise<void> {
-    const pacienteId = validarId(req.params.id);
-    const dados = validarNovoRegistro(req.body);
-    const registro = await criarRegistro(pacienteId, dados, usuarioLogado(res));
-    res.status(201).json(registro);
-  }
+export async function getRegistros(req: Request, res: Response): Promise<void> {
+  const pacienteId = validarId(req.params.id);
+  const registros = await listarRegistros(pacienteId);
+  res.status(200).json({ dados: registros });
+}
+
+export async function postRegistro(req: Request, res: Response): Promise<void> {
+  const pacienteId = validarId(req.params.id);
+  const dados = validarNovoRegistro(req.body);
+  const registro = await criarRegistro(pacienteId, dados, usuarioLogado(res));
+  res.status(201).json(registro);
+}
+export async function patchPaciente(req: Request, res: Response): Promise<void> {
+  const pacienteId = validarId(req.params.id);
+  const dados = validarAtualizacaoPaciente(req.body);
+  const pacienteAtualizado = await atualizarResponsavelPaciente(pacienteId, dados);
+  res.status(200).json(pacienteAtualizado);
+}

@@ -1,5 +1,4 @@
 import { h } from "../utils/dom.js";
-import { SHIFT } from "../data/mock.js";
 import { getState } from "../store.js";
 import { careState, hasLate, caresOf } from "../utils/care.js";
 import { Button } from "../components/button.js";
@@ -9,6 +8,15 @@ import {
   openRemoveNurseModal,
 } from "../modals/nurseModals.js";
 import type { AppUser } from "../types/user.js";
+import type { EnfermeiroAPI } from "../mappers.js";
+
+// Enfermeiro da API no formato que os modais da equipe usam
+const toNurse = (e: EnfermeiroAPI): AppUser => ({
+  name: e.nome,
+  coren: e.coren,
+  role: "Enfermeiro(a)",
+  profile: "enfermeiro",
+});
 
 function NurseRow(nurse: AppUser): HTMLElement {
   const { patients, cares, now } = getState();
@@ -46,7 +54,7 @@ function NurseRow(nurse: AppUser): HTMLElement {
 export const TeamPage = (): Node[] => [
   PageHeader(
     "Equipe do plantão",
-    `Leitos designados por enfermeiro · ${SHIFT.date}`,
+    `Leitos designados por enfermeiro · ${getState().shift.date}`,
   ),
   h(
     "div",
@@ -64,7 +72,8 @@ export const TeamPage = (): Node[] => [
       ),
     ),
     getState()
-      .users.filter((u) => u.profile === "enfermeiro")
+      .staff.filter((e) => e.cargo === "enfermeiro")
+      .map(toNurse)
       .map(NurseRow),
   ) as HTMLElement,
 ];

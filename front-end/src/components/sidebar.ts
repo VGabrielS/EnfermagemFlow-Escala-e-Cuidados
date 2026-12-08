@@ -8,7 +8,7 @@ import {
   toggleTheme,
 } from "../store.js";
 
-import { WARDS } from "../data/mock.js";
+
 
 import type { Patient } from "../data/mock.js";
 
@@ -71,7 +71,7 @@ const patientLink = (patient: Patient, pending: number): HTMLElement =>
 // Menu lateral
 
 export function Sidebar(current: ProtectedRoute): HTMLElement {
-  const { patients, cares, user, theme } = getState();
+  const { patients, cares, user, theme, wards } = getState();
 
   const pendingOf = (patientId: string): number =>
     cares.filter((care) => care.patientId === patientId && !care.done).length;
@@ -83,7 +83,22 @@ export function Sidebar(current: ProtectedRoute): HTMLElement {
         : item,
   );
 
-  const wardItems = WARDS.map((ward) =>
+    // "Todas as alas": volta à grade completa, com o total de pendentes
+  const allWardsItem = h(
+    "a",
+    {
+      class: `nav-item${current === "aprazamento" ? " is-active" : ""}`,
+      href: "#/aprazamento",
+    },
+    "Todas as alas",
+    h(
+      "span",
+      { class: "nav-item__count" },
+      cares.filter((care) => !care.done).length,
+    ),
+  );
+
+  const wardItems = wards.map((ward) =>
     h(
       "button",
       { type: "button", class: "nav-item", onClick: () => openWardModal(ward) },
@@ -138,8 +153,8 @@ export function Sidebar(current: ProtectedRoute): HTMLElement {
       isChief() ? "Alas · pendentes" : "Meus leitos · pendentes",
     ),
 
-    isChief() ? wardItems : bedItems,
-
+    isChief() ? [allWardsItem, ...wardItems] : bedItems,
+    
     h("div", { class: "sidebar__spacer" }),
 
     // Alternância de tema

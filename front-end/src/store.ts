@@ -17,6 +17,7 @@ import {
 import type {
   PacienteAPI,
   PlantaoAPI,
+  EnfermeiroAPI,
   Ref,
   RegistroAPI,
   Shift,
@@ -39,12 +40,11 @@ interface AppState {
   shift: Shift;
   notice: string | null;
   wards: string[];
-  staff: Ref[];
+  staff: EnfermeiroAPI[];
   patients: Patient[];
   cares: Care[];
   history: HistoryEntry[];
-  closedBy: string[];
-  readonly shiftClosed: boolean;
+  shiftClosed: boolean;
   users: AppUser[];
 }
 
@@ -55,9 +55,7 @@ type NewCare = Omit<Care, "id" | "done" | "stepOneDone">;
 const KEYS = {
   user: "ef:user",
   theme: "ef:theme",
-  closedBy: "ef:closed-by",
   users: "ef:users",
-  nurses: "ef:nurses",
 };
 
 const listeners = new Set<() => void>();
@@ -93,18 +91,8 @@ const state: AppState = {
   patients: [],
   cares: [],
   history: [],
-  closedBy:
-    safe(() => JSON.parse(localStorage.getItem(KEYS.closedBy) ?? "[]")) ?? [],
+  shiftClosed: false,
 
-  // fechado se o próprio usuário ou a chefe encerrou
-  get shiftClosed(): boolean {
-    return (
-      this.closedBy.includes(this.user?.coren ?? "") ||
-      this.users.some(
-        (u) => u.profile === "chefe" && this.closedBy.includes(u.coren),
-      )
-    );
-  },
   users:
     safe(() => JSON.parse(localStorage.getItem(KEYS.users) ?? "null")) ??
     structuredClone(USERS),
@@ -141,7 +129,7 @@ async function carregarDados(): Promise<void> {
   // Rodada 1: tudo o que não depende do plantão
   const [alas, enfermeiros, pacientes, plantao] = await Promise.all([
     api<{ dados: Ref[] }>("/alas"),
-    api<{ dados: Ref[] }>("/enfermeiros"),
+    api<{ dados: EnfermeiroAPI[] }>("/enfermeiros"),
     api<{ dados: PacienteAPI[] }>("/pacientes"),
     api<PlantaoAPI>("/plantao/atual").catch((erro: unknown) => {
       // Entrou sem escala neste plantão: não é erro, só não há cuidados para mostrar.
@@ -155,55 +143,64 @@ async function carregarDados(): Promise<void> {
   state.staff = enfermeiros.dados;
   state.patients = pacientes.dados.map(toPatient);
 
-  // recupera as trocas de enfermeiro salvas
-  const savedNurses: Record<string, string> =
-    safe(() => JSON.parse(localStorage.getItem(KEYS.nurses) ?? "{}")) ?? {};
-
-  state.patients.forEach((patient) => {
-    patient.nurse = savedNurses[patient.id] ?? patient.nurse;
-  });
-
   if (plantao) {
     aplicarPlantao(shiftFromPlantao(plantao));
-    state.notice = null;
+    state.shiftClosed = plantao.encerrado_em !== null;
+    state.notice = state.shiftClosed ? "plantão encerrado" : null;
   } else {
     aplicarPlantao(shiftFromClock(new Date()));
+    state.shiftClosed = false;
     state.notice = "você não está escalado neste plantão";
   }
 
-  // Rodada 2: cuidados do plantão e histórico de cada paciente
+  // Rodada 2: cuidados do plantão (o histórico é buscado ao abrir a ficha)
   const idsDosPacientes = new Set(state.patients.map((p) => p.id));
 
-  const [tarefas, historicos] = await Promise.all([
-    plantao
-      ? api<{ dados: TarefaAPI[] }>(
-          `/tarefas?data=${plantao.data}&turno=${plantao.turno}`,
-        )
-      : Promise.resolve({ dados: [] as TarefaAPI[] }),
-    Promise.all(
-      state.patients.map((paciente) =>
-        api<{ dados: RegistroAPI[] }>(
-          `/pacientes/${paciente.id}/registros`,
-        ).then((r) =>
-          r.dados.map((registro) =>
-            toHistory(registro, paciente.id, state.shift),
-          ),
-        ),
-      ),
-    ),
-  ]);
+  const tarefas = plantao
+    ? await api<{ dados: TarefaAPI[] }>(
+        `/tarefas?data=${plantao.data}&turno=${plantao.turno}`,
+      )
+    : { dados: [] as TarefaAPI[] };
 
   state.cares = tarefas.dados
     .filter(
       (t) => t.status !== "cancelada" && idsDosPacientes.has(t.paciente.id),
     )
     .map(toCare);
-
-  state.history = historicos.flat();
 }
+
+// Histórico sob demanda: um paciente por vez, ao abrir a ficha
+const historicosCarregados = new Set<string>();
+
+export const historyLoaded = (patientId: string): boolean =>
+  historicosCarregados.has(patientId);
+
+export async function loadHistory(patientId: string): Promise<void> {
+  try {
+    const r = await api<{ dados: RegistroAPI[] }>(
+      `/pacientes/${patientId}/registros`,
+    );
+
+    state.history = [
+      ...state.history.filter((entry) => entry.patientId !== patientId),
+      ...r.dados.map((registro) => toHistory(registro, patientId, state.shift)),
+    ];
+    historicosCarregados.add(patientId);
+  } catch (erro) {
+    if (erro instanceof ApiError && erro.status === 401) {
+      logout();
+      return;
+    }
+    console.error(erro);
+  }
+
+  emit();
+}
+let carregando = 0;
 
 // Carrega e trata os erros: sessão vencida volta ao login; outros viram aviso na tela.
 async function recarregar(): Promise<void> {
+  carregando++;
   try {
     await carregarDados();
   } catch (erro) {
@@ -214,6 +211,8 @@ async function recarregar(): Promise<void> {
     console.error(erro);
     state.notice =
       erro instanceof ApiError ? erro.message : "erro ao carregar os dados";
+  } finally {
+    carregando--;
   }
 
   emit();
@@ -285,7 +284,9 @@ export function logout(): void {
   state.patients = [];
   state.cares = [];
   state.history = [];
+  historicosCarregados.clear();
   state.filter = "all";
+  state.shiftClosed = false;
   setToken(null);
 
   safe(() => sessionStorage.removeItem(KEYS.user));
@@ -351,12 +352,18 @@ export function confirmMaterial(careId: string): Promise<boolean> {
   );
 }
 
-export function completeCare(careId: string): Promise<boolean> {
-  if (state.shiftClosed) return Promise.resolve(false);
+export async function completeCare(careId: string): Promise<boolean> {
+  if (state.shiftClosed) return false;
 
-  return executar(() =>
+  const patientId = state.cares.find((c) => c.id === careId)?.patientId;
+
+  const ok = await executar(() =>
     api(`/tarefas/${careId}/concluir`, { method: "PATCH" }),
   );
+
+  // concluir gera um registro "Cuidado concluído" no histórico do paciente
+  if (ok && patientId && historyLoaded(patientId)) await loadHistory(patientId);
+  return ok;
 }
 
 export function addCare(data: NewCare): Promise<boolean> {
@@ -382,19 +389,21 @@ export function addCare(data: NewCare): Promise<boolean> {
 }
 
 // Histórico
-
-export function addHistory(
+export async function addHistory(
   patientId: string,
   { type, text }: Pick<HistoryEntry, "type" | "text">,
 ): Promise<boolean> {
-  if (state.shiftClosed || !state.user) return Promise.resolve(false);
+  if (state.shiftClosed || !state.user) return false;
 
-  return executar(() =>
+  const ok = await executar(() =>
     api(`/pacientes/${patientId}/registros`, {
       method: "POST",
       body: { tipo: recordTypeToApi(type), texto: text },
     }),
   );
+
+  if (ok) await loadHistory(patientId);
+  return ok;
 }
 
 // Sessão e relógio
@@ -407,44 +416,44 @@ function atualizarRelogio(): void {
 
   state.now = agora;
 
+  // Tela de login: só troca a hora, sem redesenhar (não apaga coren e senha)
+  if (!state.user) {
+    const hora = document.querySelector(".login__time");
+    if (hora) hora.textContent = agora;
+    return;
+  }
+
   // Modais redesenham a cada emit; não apagar o que a pessoa está digitando.
   if (document.querySelector(".overlay")) return;
 
   emit();
 }
 
-// Encerra o plantão
+// Encerra o plantão (só o do usuário logado; a API grava encerrado_em)
 
-export function closeShift(): void {
-  if (state.shiftClosed || !state.user) return;
+let encerrando = false;
 
-  // a chefe também registra o relatório de quem ainda não encerrou
-  const closing = isChief()
-    ? [
-        state.user,
-        ...state.users.filter(
-          (u) =>
-            u.profile === "enfermeiro" && !state.closedBy.includes(u.coren),
-        ),
-      ]
-    : [state.user];
+export async function closeShift(): Promise<boolean> {
+  if (state.shiftClosed || !state.user || encerrando) return false;
 
-  closing.forEach((user) => {
-    saveReport(
-      buildReport({
-        cares: state.cares,
-        patients: state.patients,
-        now: state.now,
-        user,
-      }),
-    );
-    state.closedBy.push(user.coren);
+  encerrando = true; // evita dois cliques seguidos (o segundo daria 409)
+
+  // guarda o relatório do momento para a página "Relatórios" (revisto no Passo 2)
+  const relatorio = buildReport({
+    cares: state.cares,
+    patients: state.patients,
+    now: state.now,
+    user: state.user,
+    shift: state.shift,
   });
 
-  safe(() =>
-    localStorage.setItem(KEYS.closedBy, JSON.stringify(state.closedBy)),
+  const ok = await executar(() =>
+    api("/plantao/encerrar", { method: "PATCH" }),
   );
-  emit();
+  encerrando = false;
+
+  if (ok) saveReport(relatorio);
+  return ok;
 }
 
 // Verifica se o plantão está encerrado
@@ -456,15 +465,7 @@ export function isShiftClosed(): boolean {
 // Equipe (somente a chefe)
 
 function saveTeam(): void {
-  safe(() => {
-    localStorage.setItem(KEYS.users, JSON.stringify(state.users));
-    localStorage.setItem(
-      KEYS.nurses,
-      JSON.stringify(
-        Object.fromEntries(state.patients.map((p) => [p.id, p.nurse])),
-      ),
-    );
-  });
+  safe(() => localStorage.setItem(KEYS.users, JSON.stringify(state.users)));
 }
 
 export function addNurse(
@@ -499,19 +500,83 @@ export function removeNurse(coren: string): void {
   emit();
 }
 
-export function assignNurse(patientId: string, name: string): void {
-  const patient = state.patients.find((p) => p.id === patientId);
+// Troca o enfermeiro responsável por um paciente (só a chefe)
+export function assignNurse(patientId: string, name: string): Promise<boolean> {
+  if (!isChief()) return Promise.resolve(false);
 
-  if (!isChief() || !patient) return;
+  // "" = deixar o leito sem enfermeiro
+  const enfermeiro = state.staff.find((e) => e.nome === name);
+  if (name && !enfermeiro) return Promise.resolve(false);
 
-  patient.nurse = name;
+  return executar(() =>
+    api(`/pacientes/${patientId}`, {
+      method: "PATCH",
+      body: { enfermeiro_id: enfermeiro?.id ?? null },
+    }),
+  );
+}
+// Atualização automática (polling)
 
-  saveTeam();
+const INTERVALO = 30_000; // cuidados e plantão: a cada 30 s
+const LIMPAR_HISTORICO_A_CADA = 4; // históricos guardados: refeitos a cada 2 min
+
+let atualizacao: number | undefined;
+let voltas = 0;
+let redesenhoPendente = false;
+
+// "Foto" do que aparece na tela, para só redesenhar quando algo mudou
+const assinatura = (): string =>
+  JSON.stringify([
+    state.shift.startISO,
+    state.shiftClosed,
+    state.notice,
+    state.wards,
+    state.staff,
+    state.patients,
+    state.cares,
+  ]);
+
+function redesenharSePuder(): void {
+  // Modal aberto: espera fechar, para não apagar o que está sendo digitado
+  if (document.querySelector(".overlay")) {
+    redesenhoPendente = true;
+    return;
+  }
+  redesenhoPendente = false;
   emit();
 }
 
-// Sessão
+async function atualizarDados(): Promise<void> {
+  if (redesenhoPendente) redesenharSePuder();
 
+  // Só com alguém logado, aba visível e nenhuma carga em andamento
+  if (!state.user || !getToken() || document.hidden || carregando > 0) return;
+
+  voltas++;
+  if (voltas % LIMPAR_HISTORICO_A_CADA === 0) historicosCarregados.clear();
+
+  const antes = assinatura();
+  carregando++;
+
+  try {
+    await carregarDados();
+  } catch (erro) {
+    if (erro instanceof ApiError && erro.status === 401) {
+      logout(); // sessão vencida: volta ao login
+      return;
+    }
+    // Falha de rede: fica quieto e tenta de novo na próxima volta
+    console.warn("atualização automática falhou", erro);
+    return;
+  } finally {
+    carregando--;
+  }
+
+  if (!state.user) return; // saiu durante a carga
+  if (assinatura() !== antes) redesenharSePuder();
+}
+
+// Sessão
 // Chamar uma vez no main.ts, ao iniciar o app.
 export async function iniciarSessao(): Promise<void> {
   if (state.user && !getToken()) {
@@ -522,5 +587,14 @@ export async function iniciarSessao(): Promise<void> {
 
   if (relogio === undefined) {
     relogio = window.setInterval(atualizarRelogio, 30_000);
+  }
+
+  if (atualizacao === undefined) {
+    atualizacao = window.setInterval(() => void atualizarDados(), INTERVALO);
+
+    // Voltou para a aba: atualiza na hora, sem esperar a próxima volta
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) void atualizarDados();
+    });
   }
 }

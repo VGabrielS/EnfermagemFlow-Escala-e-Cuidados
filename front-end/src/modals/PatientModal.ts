@@ -1,5 +1,12 @@
 import { h } from "../utils/dom.js";
-import { addHistory, assignNurse, getState, isChief } from "../store.js";
+import {
+  addHistory,
+  assignNurse,
+  getState,
+  historyLoaded,
+  isChief,
+  loadHistory,
+} from "../store.js";
 import { RECORD_TYPES } from "../data/mock.js";
 
 import type { Patient, Care, HistoryEntry, RecordType } from "../data/mock.js";
@@ -45,20 +52,31 @@ function SheetTab({ patient, cares, now }: SheetTabProps): Node[] {
             "form",
             {
               class: "history-form",
-              onSubmit: (event: SubmitEvent) => {
+              onSubmit: async (event: SubmitEvent) => {
                 event.preventDefault();
-                const data = new FormData(
-                  event.currentTarget as HTMLFormElement,
+                const form = event.currentTarget as HTMLFormElement;
+                const data = new FormData(form);
+
+                const botao = form.querySelector<HTMLButtonElement>(
+                  "button[type=submit]",
                 );
-                assignNurse(patient.id, String(data.get("nurse")));
+                if (botao) botao.disabled = true;
+
+                const ok = await assignNurse(
+                  patient.id,
+                  String(data.get("nurse")),
+                );
+
+                // sucesso: o recarregar() redesenha a ficha com o novo nome
+                if (!ok && botao) botao.disabled = false;
               },
             },
             Field({
               label: "Enfermeiro designado",
               name: "nurse",
               options: getState()
-                .users.filter((u) => u.profile === "enfermeiro")
-                .map((u) => u.name),
+                .staff.filter((e) => e.cargo === "enfermeiro")
+                .map((e) => e.nome),
               value: patient.nurse,
             }),
             Button({ label: "Salvar", type: "submit" }),
@@ -220,6 +238,9 @@ export function openPatientModal(
 ): void {
   let tab: PatientTab = initialTab;
 
+  // busca o histórico só deste paciente; ao chegar, o modal se redesenha
+  if (!historyLoaded(patientId)) void loadHistory(patientId);
+
   openModal({
     size: "lg",
 
@@ -275,11 +296,7 @@ export function openPatientModal(
 
               h("p", { class: "sheet-head__name" }, patient.name),
 
-              h(
-                "p",
-                { class: "muted-s" },
-                patientInfo(patient),
-              ),
+              h("p", { class: "muted-s" }, patientInfo(patient)),
             ),
 
             h(
@@ -304,10 +321,9 @@ export function openPatientModal(
                 cares: caresOf(cares, patientId),
                 now,
               })
-            : HistoryTab({
-                patient,
-                entries,
-              })),
+            : historyLoaded(patientId)
+              ? HistoryTab({ patient, entries })
+              : [h("p", { class: "report-empty" }, "Carregando histórico…")]),
         ],
       };
     },

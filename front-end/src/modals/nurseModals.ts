@@ -1,5 +1,5 @@
 import { h } from "../utils/dom.js";
-import { WARDS } from "../data/mock.js";
+
 import { addNurse, getState, removeNurse } from "../store.js";
 import { Button } from "../components/button.js";
 import { Field } from "../components/fields.js";
@@ -89,8 +89,8 @@ export function openNewNurseModal(): void {
             Field({
               label: "Ala de lotação",
               name: "ward",
-              options: WARDS,
-              value: WARDS[0]!,
+              options: getState().wards,
+              value: getState().wards[0] ?? "",
             }),
             error,
             Button({

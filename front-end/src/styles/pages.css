@@ -870,3 +870,296 @@
 .report-stats {
   justify-content: center;
 }
+/* Login */
+.signin {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f1f5f9;
+  color: #1e293b;
+}
+.signin h1,
+.signin p {
+  margin: 0;
+}
+.signin input,
+.signin button {
+  font: inherit;
+  box-sizing: border-box;
+}
+.signin__split {
+  flex: 1;
+  display: flex;
+}
+
+.signin__photo {
+  flex: 1.2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background:
+    linear-gradient(
+      rgba(255, 255, 255, 0.92),
+      rgba(255, 255, 255, 0.6) 10%,
+      transparent 40%
+    ),
+    url("../imgs/img2.jpg") 80% center / cover no-repeat;
+}
+.signin__brand {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  padding: 2.5rem 3rem;
+}
+.signin__logo {
+  width: 75px;
+  height: 75px;
+  border-radius: 50%;
+  object-fit: cover;
+  width: 72px;
+  height: 72px;
+  min-width: 72px;
+  aspect-ratio: 1 / 1; /* Garante que a altura e a largura sejam sempre iguais (círculo perfeito) */
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  background-color: #ffffff;
+}
+.signin__logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center; /* Centraliza o emblema exatamente no meio */
+  transform: scale(
+    1.15
+  ); /* Leve redução no zoom para não cortar o topo do texto "EnfermagemFlow" */
+}
+
+.signin__name {
+  font-size: 2.2rem;
+  font-weight: 800;
+}
+.signin__slogan {
+  color: var(--c-primary);
+  font-weight: 700;
+}
+.signin__blue {
+  color: var(--c-primary);
+}
+.signin__red {
+  color: var(--c-danger);
+  font-style: italic;
+}
+.signin__clock {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin: 1.5rem;
+  padding: 1.1rem 2rem;
+  border-radius: 16px;
+  color: #fff;
+  background: linear-gradient(
+    90deg,
+    #00eeff7b 0%,
+    #00afef73 12%,
+    #0071ce6d 26%,
+    #00479d62 40%,
+    #822d816c 68%,
+    #da1c2c6f 88%,
+    #ff6f5974 100%
+  );
+  align-self: flex-start;
+}
+.signin__time {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.signin__side {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+}
+.signin__card {
+  width: 100%;
+  max-width: 420px;
+  box-sizing: border-box;
+  padding: 2.5rem;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px #0000000f;
+  text-align: center;
+}
+.signin__card h1 {
+  color: var(--c-primary);
+  font-size: 1.65rem;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+.signin__card form {
+  margin-top: 2rem;
+  text-align: left;
+}
+.signin__field {
+  margin-bottom: 1.35rem;
+}
+.signin .field label.field__label {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--c-primary);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.signin .field label.field__label span {
+  margin-left: 5px;
+}
+
+.signin__password {
+  position: relative;
+}
+.signin__password input {
+  padding-right: 3rem;
+}
+.signin__eye {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.signin__eye img {
+  display: block;
+  width: 22px;
+}
+.signin__submit {
+  width: 100%;
+  padding: 0.95rem;
+  border: 0;
+  border-radius: 50px;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  background: linear-gradient(
+    90deg,
+    #00eeff7b 0%,
+    #00afefb7 12%,
+    #0071ceb6 26%,
+    #00479db5 40%,
+    #822d81b9 68%,
+    #da1c2cba 88%,
+    #ff6f59bd 100%
+  );
+  transition: 0.25s;
+  margin-top: 25px;
+}
+.signin__submit:hover {
+  filter: contrast(1.5);
+  transform: translateY(-2px);
+}
+.signin__help {
+  margin-top: 1.5rem !important;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+.signin__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.5rem 2rem;
+  font-size: 0.7rem;
+  color: #64748b;
+}
+
+.login-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding-top: 0.5rem;
+  margin-top: 15px;
+}
+
+.footer-brand {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.footer-brand .text-blue {
+  color: var(--c-primary);
+}
+.text-red {
+  color: var(--c-danger);
+  font-style: italic; /* Deixa apenas o "Flow" em itálico */
+  padding-right: 4px; /* Evita que a ponta inclinada do "w" seja cortada */
+}
+
+.divider-small {
+  width: 1.5px;
+  height: 30px;
+  background-color: var(--c-primary);
+}
+
+.or-divider {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  margin: 1.5rem 0;
+  color: var(--text-dark);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.or-divider span {
+  padding-inline: 5px;
+}
+
+.or-divider::before,
+.or-divider::after {
+  content: "";
+  flex: 1;
+  border-bottom: 1px solid var(--c-divider);
+  height: 2px;
+}
+
+/* @media (max-width: 1500px) {
+  .signin__photo {
+    background-position: center;
+  }
+} */
+
+@media (max-width: 990px) {
+  .signin__split {
+    flex-direction: column;
+  }
+  .signin__photo {
+    flex: none;
+    min-height: 360px;
+  }
+}
+@media (max-width: 520px) {
+  .signin__photo {
+    min-height: 280px;
+  }
+  .signin__brand {
+    padding: 1.2rem;
+  }
+  .signin__name {
+    font-size: 1.5rem;
+  }
+  .signin__side {
+    padding: 1rem;
+  }
+  .signin__card {
+    padding: 1.5rem 1.25rem;
+  }
+}

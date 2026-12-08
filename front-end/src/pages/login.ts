@@ -1,151 +1,170 @@
 import { h } from "../utils/dom.js";
+import { login } from "../store.js";
+import { Field, PasswordField } from "../components/fields.js";
+import { Footer } from "../components/footer.js";
 
-import { getState, login } from "../store.js";
+const brand = (): Node[] => [
+  h("span", { class: "signin__blue" }, "Enfermagem") as Node,
+  h("span", { class: "signin__red" }, "Flow") as Node,
+];
 
-import { Button } from "../components/button.js";
-import { Field } from "../components/fields.js";
+// Relógio em tempo real
+
+function Clock(): HTMLElement {
+  const time = h("span", { class: "signin__time" }) as HTMLElement;
+  const date = h("span", {}) as HTMLElement;
+
+  const update = (): void => {
+    const now = new Date();
+    time.textContent = now.toLocaleTimeString("pt-BR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    date.textContent = now.toLocaleDateString("pt-BR", { dateStyle: "full" });
+  };
+
+  update();
+
+  const timer = window.setInterval(() => {
+    // para o relógio quando a tela de login sai
+    if (!time.isConnected) window.clearInterval(timer);
+    else update();
+  }, 1000);
+
+  return h("div", { class: "signin__clock" }, time, date) as HTMLElement;
+}
 
 // Página de login
 
 export function LoginPage(): HTMLElement {
-  // Mensagem de erro
-
   const error = h(
     "p",
-    {
-      class: "field__error",
-      role: "alert",
-      hidden: true,
-    },
+    { class: "field__error", role: "alert", hidden: true },
     "Coren ou senha inválidos.",
   ) as HTMLParagraphElement;
-
-  // Envio do formulário
 
   const onSubmit = async (event: SubmitEvent): Promise<void> => {
     event.preventDefault();
 
-    const form = event.currentTarget as HTMLFormElement;
-    const data = new FormData(form);
-
+    const data = new FormData(event.currentTarget as HTMLFormElement);
     const coren = String(data.get("coren")).trim();
     const password = String(data.get("password"));
 
-    const mensagem = await login(coren, password);
+    error.hidden = true;
 
-    if (mensagem) {
-      error.textContent = mensagem;
+    const message = await login(coren, password);
+
+    if (message) {
+      error.textContent = message;
       error.hidden = false;
-    } else {
-      error.hidden = true;
     }
   };
 
   return h(
     "div",
-    { class: "login" },
-
-    // Painel lateral
-
-    h(
-      "aside",
-      { class: "login__panel" },
-
-      h(
-        "div",
-        {},
-
-        h(
-          "p",
-          { class: "login__brand-name" },
-          "Enfermagem",
-          h("span", {}, "Flow"),
-        ),
-
-        h("p", { class: "login__tagline" }, "Escala e cuidados"),
-      ),
-
-      // Relógio do plantão
-
-      h(
-        "div",
-        { class: "login__clock" },
-
-        h("p", {}, `${getState().shift.name}, ${getState().shift.window}`),
-
-        h("p", { class: "login__time" }, getState().now),
-
-        h("p", {}, getState().shift.date),
-      ),
-
-      h(
-        "p",
-        { class: "login__notice" },
-        "Acesso restrito à equipe de enfermagem. Cada cuidado registrado fica associado ao seu Coren.",
-      ),
-    ),
-
-    // Formulário de login
+    { class: "signin" },
 
     h(
       "main",
-      { class: "login__main" },
+      { class: "signin__split" },
 
       h(
-        "form",
-        {
-          class: "login__form",
-          onSubmit,
-        },
+        "section",
+        { class: "signin__photo" },
+        h(
+          "header",
+          { class: "signin__brand" },
+          h(
+            "div",
+            { class: "signin__logo" },
+            h("img", {
+              class: "signin__img",
+              src: "./src/imgs/logo.jpg",
+              alt: "",
+            }),
+          ),
 
+          h(
+            "div",
+            {},
+            h("p", { class: "signin__name" }, brand()),
+            h(
+              "p",
+              { class: "signin__slogan" },
+              "Cuidado organizado. Paciente seguro.",
+            ),
+          ),
+        ),
+        Clock(),
+      ),
+
+      h(
+        "section",
+        { class: "signin__side" },
         h(
           "div",
-          {},
+          { class: "signin__card" },
+          h("h1", {}, "Gestão de Cuidados"),
+          h(
+            "p",
+            {},
+            "Informe os seus dados para acessar as atividades do plantão.",
+          ),
 
-          h("h1", { class: "login__title" }, "Entrar no plantão"),
+          h(
+            "form",
+            { onSubmit },
+            h(
+              "div",
+              { class: "signin__field" },
+              Field({
+                label: "Coren ",
+                name: "coren",
+                placeholder: "Digite seu Coren",
+                autocomplete: "username",
+                required: true,
+              }),
+            ),
+            PasswordField({
+              label: "Senha",
+              name: "password",
+              placeholder: "Digite sua senha",
+              autocomplete: "current-password",
+              required: true,
+            }),
+            error,
+            h("button", { type: "submit", class: "signin__submit" }, "Entrar"),
+          ),
+
+          h("div", { class: "or-divider" }, h("span", {}, "🩺🩸💉")),
 
           h(
             "p",
-            { class: "login__subtitle" },
-            "Informe seu Coren e a senha do hospital.",
+            { class: "signin__help" },
+            "Em caso de dificuldades, procure a coordenação de enfermagem.",
           ),
-        ),
 
-        // Campo Coren
-
-        Field({
-          label: "Coren",
-          name: "coren",
-          placeholder: "123456",
-          autocomplete: "username",
-          inputMode: "numeric",
-        }),
-
-        // Campo senha
-
-        Field({
-          label: "Senha",
-          name: "password",
-          type: "password",
-          autocomplete: "current-password",
-        }),
-
-        error,
-
-        // Botão entrar
-
-        Button({
-          label: "Entrar ›",
-          type: "submit",
-          block: true,
-        }),
-
-        h(
-          "p",
-          { class: "login__help" },
-          "Esqueceu a senha? Procure a coordenação de enfermagem.",
+          h(
+            "div",
+            { class: "login-footer" },
+            h(
+              "span",
+              { class: "footer-brand" },
+              h("span", { class: "text-blue" }, "Enfermagem"),
+              h("span", { class: "text-red" }, "Flow"),
+            ),
+            h("div", { class: "divider-small" }, ""),
+            h(
+              "span",
+              { class: "footer-slogan" },
+              "Juntos por um",
+              h("br", {}),
+              "cuidado seguro",
+            ),
+          ),
         ),
       ),
     ),
+    Footer(),
   ) as HTMLElement;
 }

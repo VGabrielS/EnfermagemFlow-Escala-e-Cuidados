@@ -628,3 +628,54 @@ select.field__control:invalid {
   border-left: 4px solid var(--c-border);
   border-radius: var(--radius-m);
 }
+
+.global-footer {
+  width: 100%;
+  background-color: #f8fafc; /* Fundo ainda mais claro e sutil */
+  border-top: 1px solid #e2e8f0;
+  padding: 0.5rem 2.5rem; /* Barra ligeiramente mais fina */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #a0aec0; /* Cinza mais suave */
+  font-size: 0.7rem; /* Letra reduzida (~11px) */
+  gap: 10px;
+}
+
+.footer-left {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.footer-logo-gray {
+  width: 20px; /* Ícone menor para acompanhar a letra */
+  height: 20px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.footer-logo-gray img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.15);
+  filter: grayscale(100%) opacity(0.5); /* Marca d'água mais suave */
+}
+
+.footer-name {
+  font-family: "Nunito", sans-serif;
+  font-size: 0.88rem; /* Reduzido de 1rem para 0.88rem */
+  font-weight: 800;
+  color: #a0aec0;
+  letter-spacing: -0.3px;
+}
+
+.footer-name em {
+  font-family: "Nunito", sans-serif;
+  font-weight: 500;
+  font-style: italic;
+}

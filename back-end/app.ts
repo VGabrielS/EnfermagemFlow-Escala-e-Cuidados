@@ -13,6 +13,7 @@ import tarefaRoutes from "./src/Routes/tarefaRoutes.js"
 import plantaoRoutes from "./src/Routes/plantaoRoutes.js"
 import pacienteRoutes from "./src/Routes/pacienteRoutes.js"
 import enfermeiroRoutes from "./src/Routes/enfermeiroRoutes.js"
+import relatorioRoutes from "./src/Routes/relatorioRoutes.js"
 
 const app = express()
 
@@ -35,6 +36,7 @@ app.use("/tarefas", tarefaRoutes)
 app.use("/plantao", plantaoRoutes)
 app.use("/pacientes", pacienteRoutes)
 app.use("/enfermeiros", enfermeiroRoutes)
+app.use("/relatorios", relatorioRoutes)
 
 
 app.use(rotaNaoEncontrada)

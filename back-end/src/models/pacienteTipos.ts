@@ -75,10 +75,34 @@
     texto: string;
   }
 
-  /** Enfermeiro para o select "responsável" (sem e-mail nem hash de senha). */
+  /** UFs aceitas no Coren (campo "UF" do cadastro). */
+  export const UFS = [
+    'AC', 'AL', 'AM', 'AP', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MG', 'MS', 'MT', 'PA',
+    'PB', 'PE', 'PI', 'PR', 'RJ', 'RN', 'RO', 'RR', 'RS', 'SC', 'SE', 'SP', 'TO',
+  ] as const;
+  export type Uf = (typeof UFS)[number];
+
+  /** Enfermeiro para o select "responsável" e a tela Equipe (sem e-mail nem hash de senha). */
   export interface EnfermeiroResumo {
     id: Uuid;
     nome: string;
     coren: string;
     cargo: Cargo;
+    uf: string | null;
+    ala: Referencia | null; // ala de lotação
+  }
+
+  /** Corpo já validado do POST /enfermeiros (tela "Cadastrar enfermeiro"). */
+  export interface NovoEnfermeiroInput {
+    nome: string;
+    coren: string;
+    uf: Uf;
+    email: string;
+    ala_id: Uuid;
+  }
+
+  /** Resposta do POST /enfermeiros: a senha provisória aparece só aqui, uma única vez. */
+  export interface EnfermeiroCriadoDTO extends EnfermeiroResumo {
+    email: string;
+    senha_provisoria: string;
   }

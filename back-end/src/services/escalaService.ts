@@ -1,8 +1,8 @@
-import { query } from '../config/database.js';
-import { env } from '../config/env.js';
+import { query, transacao } from '../config/database.js';import { env } from '../config/env.js';
 import { EscalaPlantao } from '../models/escalaplantao.js';
 import { EscalaRow, Plantao, Referencia, Turno, Uuid, UsuarioToken } from '../models/tipos.js';
 import { AppError } from '../utils/AppError.js';
+import { gravarRelatorio } from './relatorioService.js';
 
 const COLUNAS_ESCALA = `e.id, e.data, e.turno, e.ala_id, a.nome AS ala, e.iniciado_em, e.encerrado_em`;
 
@@ -72,20 +72,39 @@ export async function exigirEscala(usuario: UsuarioToken): Promise<EscalaRow> {
   return escala;
 }
 
-/** "Encerrar plantão": só vale se o plantão foi iniciado e ainda está aberto. */
+/**
+ * Depois de "Encerrar plantão", a pessoa não registra nem conclui mais nada naquele plantão.
+ * Quem não tem escala agora (ex.: chefe fora da escala) não é bloqueado.
+ */
+export async function garantirPlantaoAberto(usuario: UsuarioToken): Promise<void> {
+  const escala = await obterEscala(usuario);
+  if (escala?.encerrado_em) {
+    throw new AppError(409, 'PLANTAO_ENCERRADO', 'Seu plantão já foi encerrado. Não é possível registrar nem concluir cuidados.');
+  }
+}
+
+/**
+ * "Encerrar plantão": só vale se o plantão foi iniciado e ainda está aberto.
+ * Na mesma transação grava o relatório final de turno: ou faz os dois, ou nenhum.
+ */
 export async function encerrarPlantao(usuario: UsuarioToken): Promise<EscalaRow> {
   const escala = await exigirEscala(usuario);
-  const [linha] = await query<EscalaRow>(
-    `UPDATE escalas e
-        SET encerrado_em = now()
-       FROM alas a
-      WHERE a.id = e.ala_id AND e.id = $1
-        AND e.iniciado_em IS NOT NULL AND e.encerrado_em IS NULL
-      RETURNING ${COLUNAS_ESCALA}`,
-    [escala.id],
-  );
-  if (!linha) {
-    throw new AppError(409, 'PLANTAO_NAO_ENCERRAVEL', 'O plantão não foi iniciado ou já foi encerrado.');
-  }
-  return linha;
+
+  return transacao(async (client) => {
+    const { rows: [linha] } = await client.query<EscalaRow>(
+      `UPDATE escalas e
+          SET encerrado_em = now()
+         FROM alas a
+        WHERE a.id = e.ala_id AND e.id = $1
+          AND e.iniciado_em IS NOT NULL AND e.encerrado_em IS NULL
+        RETURNING ${COLUNAS_ESCALA}`,
+      [escala.id],
+    );
+    if (!linha) {
+      throw new AppError(409, 'PLANTAO_NAO_ENCERRAVEL', 'O plantão não foi iniciado ou já foi encerrado.');
+    }
+
+    await gravarRelatorio(client, linha, usuario);
+    return linha;
+  });
 }

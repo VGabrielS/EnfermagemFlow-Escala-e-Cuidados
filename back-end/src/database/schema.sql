@@ -31,6 +31,9 @@ CREATE TABLE enfermeiros (
     coren         varchar(20)  NOT NULL UNIQUE,
     cargo         cargo_enum   NOT NULL DEFAULT 'enfermeiro',
     password_hash varchar(255) NOT NULL,
+    uf            char(2),                                 -- UF do Coren (SP, BA...)
+    ativo         boolean      NOT NULL DEFAULT true,      -- false = "excluído" (perde o acesso)
+    trocar_senha  boolean      NOT NULL DEFAULT false,     -- senha provisória: trocar no 1º acesso
     created_at    timestamptz  NOT NULL DEFAULT now(),
     updated_at    timestamptz  NOT NULL DEFAULT now()
 );
@@ -41,6 +44,10 @@ CREATE TABLE alas (
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Ala de lotação do enfermeiro (fica aqui porque precisa da tabela alas)
+ALTER TABLE enfermeiros
+    ADD COLUMN ala_id uuid REFERENCES alas(id) ON DELETE SET NULL;
 
 CREATE TABLE leitos (
     id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -118,6 +125,17 @@ CREATE TABLE escalas (
     created_at    timestamptz NOT NULL DEFAULT now(),
     UNIQUE (enfermeiro_id, data, turno),
     CHECK (encerrado_em IS NULL OR iniciado_em IS NOT NULL)
+);
+
+-- Relatório final de turno: "foto" gravada ao clicar em "Encerrar plantão" (um por escala).
+-- O conteúdo (leitos, cuidados, atrasos) fica congelado: não muda se as tarefas mudarem depois.
+CREATE TABLE relatorios (
+    id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    escala_id     uuid NOT NULL UNIQUE REFERENCES escalas(id) ON DELETE CASCADE,
+    enfermeiro_id uuid NOT NULL REFERENCES enfermeiros(id) ON DELETE CASCADE,
+    todas_alas    boolean NOT NULL DEFAULT false,          -- relatório da chefe (todas as alas)
+    conteudo      jsonb NOT NULL,                          -- leitos e cuidados no momento do encerramento
+    created_at    timestamptz NOT NULL DEFAULT now()       -- hora do encerramento
 );
 
 -- ===== Triggers de updated_at =====

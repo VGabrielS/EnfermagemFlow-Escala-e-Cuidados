@@ -71,3 +71,9 @@ export const nextDose = (patient: Patient, now: string): string | null => {
     .sort((a, b) => shiftOffset(a) - shiftOffset(b));
   return upcoming[0] ?? null;
 };
+
+export const patientInfo = (patient: {
+  age: number | null;
+  ward: string;
+}): string =>
+  patient.age === null ? patient.ward : `${patient.age} anos · ${patient.ward}`;

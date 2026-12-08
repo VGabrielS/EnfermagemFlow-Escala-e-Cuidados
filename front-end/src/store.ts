@@ -318,6 +318,7 @@ export function addCare(data: NewCare): Promise<boolean> {
         procedimento: data.procedure,
         horario_limite: timeToISO(data.time, state.shift),
         paciente_id: data.patientId,
+        prioridade: data.priority === "high" ? "alta" : "normal",
         ...(responsavel ? { enfermeiro_id: responsavel.id } : {}),
       },
     }),

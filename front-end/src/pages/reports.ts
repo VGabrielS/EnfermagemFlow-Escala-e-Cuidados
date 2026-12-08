@@ -26,7 +26,7 @@ function ReportCard(report: ShiftReport) {
     h(
       "span",
       {},
-      `${report.shiftName} · encerrado às ${report.closedAt}${report.example ? " · exemplo" : ""}`,
+      `${report.shiftName} · encerrado às ${report.closedAt}`,
     ),
     h("span", {}, `${done} de ${total} concluídos · ${late} atrasados`),
   );

@@ -8,7 +8,7 @@ import {
   toggleTheme,
 } from "../store.js";
 
-import { WARDS } from "../data/mock.js";
+
 
 import type { Patient } from "../data/mock.js";
 
@@ -71,7 +71,7 @@ const patientLink = (patient: Patient, pending: number): HTMLElement =>
 // Menu lateral
 
 export function Sidebar(current: ProtectedRoute): HTMLElement {
-  const { patients, cares, user, theme } = getState();
+  const { patients, cares, user, theme, wards } = getState();
 
   const pendingOf = (patientId: string): number =>
     cares.filter((care) => care.patientId === patientId && !care.done).length;
@@ -83,7 +83,7 @@ export function Sidebar(current: ProtectedRoute): HTMLElement {
         : item,
   );
 
-  const wardItems = WARDS.map((ward) =>
+  const wardItems = wards.map((ward) =>
     h(
       "button",
       { type: "button", class: "nav-item", onClick: () => openWardModal(ward) },

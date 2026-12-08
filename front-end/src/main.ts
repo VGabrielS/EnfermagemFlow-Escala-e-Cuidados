@@ -44,8 +44,9 @@ function redirect(route: AppRoute): void {
   location.hash = `#/${route}`;
 }
 
-// Renderização da aplicação
+let rotaAnterior: string | null = null;
 
+// Renderização da aplicação
 function render(): void {
   const route = currentRoute();
 
@@ -56,6 +57,7 @@ function render(): void {
       redirect("login");
       return;
     }
+    rotaAnterior = "login";
 
     root?.replaceChildren(LoginPage());
     return;
@@ -76,11 +78,16 @@ function render(): void {
 
   // Renderiza a aplicação
 
-  // Guarda a rolagem para não voltar ao topo a cada atualização
-  const scrollY = window.scrollY;
-  const scrollGrade = document.querySelector(".schedule")?.scrollLeft ?? 0;
+  // Mesma rota (atualização de dados ou relógio): mantém a rolagem.
+  // Rota nova (clique no menu): começa do topo.
+  const mesmaRota = rotaAnterior === route;
+  const scrollY = mesmaRota ? window.scrollY : 0;
+  const scrollGrade = mesmaRota
+    ? (document.querySelector(".schedule")?.scrollLeft ?? 0)
+    : 0;
 
   root?.replaceChildren(AppShell(protectedRoute, page()));
+  rotaAnterior = route;
 
   window.scrollTo(0, scrollY);
   const grade = document.querySelector(".schedule");
@@ -99,6 +106,5 @@ window.addEventListener("hashchange", () => {
 subscribe(render);
 
 // Inicialização
-
 render();
 void iniciarSessao();

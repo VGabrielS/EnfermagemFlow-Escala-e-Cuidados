@@ -1,7 +1,8 @@
 import { careState } from "./care.js";
-import { SHIFT, USER } from "../data/mock.js";
+import { shiftOffset } from "./time.js";
 
 import type { Care, Patient } from "../data/mock.js";
+import type { Shift } from "../mappers.js";
 
 // Tipos
 
@@ -23,7 +24,6 @@ export interface ShiftReport {
   closedAt: string;
   beds: string[];
   cares: ReportCare[];
-  example?: boolean;
   allWards?: boolean;
 }
 
@@ -32,20 +32,20 @@ interface ReportSource {
   patients: Patient[];
   now: string;
   user: { name: string; profile?: string } | null;
+  shift: Shift;
 }
 
 const KEY = "ef:reports";
-const SHIFT_START = "19:00";
 
-// Tempo
+// Dia em que o plantão começou, no fuso de São Paulo ("2026-12-08")
+export function shiftDate(shift: Shift): string {
+  const inicio = new Date(shift.startISO).getTime() - 3 * 60 * 60 * 1000;
+  return new Date(inicio).toISOString().slice(0, 10);
+}
 
-function shiftMinutes(time: string): number {
-  const toMinutes = (value: string): number => {
-    const [hours = 0, minutes = 0] = value.split(":").map(Number);
-    return hours * 60 + minutes;
-  };
-
-  return (toMinutes(time) - toMinutes(SHIFT_START) + 1440) % 1440;
+// Um relatório por pessoa, por plantão (diurno e noturno do mesmo dia não se misturam)
+export function reportId(shift: Shift, userName: string): string {
+  return `${shiftDate(shift)}-${shift.name}-${userName}`;
 }
 
 // Monta a "foto" do plantão
@@ -55,6 +55,7 @@ export function buildReport({
   patients,
   now,
   user,
+  shift,
 }: ReportSource): ShiftReport {
   const userName = user?.name ?? "Profissional não identificado";
 
@@ -78,16 +79,16 @@ export function buildReport({
           title: care.title,
           responsible: care.responsible,
           done: careState(care, now) === "done",
-          diff: shiftMinutes(care.time) - shiftMinutes(now),
+          diff: shiftOffset(care.time) - shiftOffset(now),
         },
       ];
     })
     .sort((a, b) => a.diff - b.diff);
 
   return {
-    id: `${SHIFT.dateIso}-${userName}`,
-    date: SHIFT.dateIso,
-    shiftName: SHIFT.name,
+    id: reportId(shift, userName),
+    date: shiftDate(shift),
+    shiftName: shift.name,
     userName,
     allWards,
     closedAt: now,
@@ -121,42 +122,10 @@ export function saveReport(report: ShiftReport): void {
   }
 }
 
-// Exemplos fictícios para demonstração (apague quando não precisar)
-
-const example = (date: string, done: boolean): ShiftReport => ({
-  id: `exemplo-${date}`,
-  date,
-  shiftName: "Plantão noturno",
-  userName: USER.name,
-  closedAt: "06:55",
-  beds: ["12A", "15"],
-  example: true,
-  cares: [
-    {
-      time: "22:00",
-      bed: "12A",
-      title: "Levofloxacino 500 mg",
-      responsible: USER.name,
-      done: true,
-      diff: -535,
-    },
-    {
-      time: "06:00",
-      bed: "15",
-      title: "Mudança de decúbito",
-      responsible: "Téc. Bruno",
-      done,
-      diff: -55,
-    },
-  ],
-});
-
-const EXAMPLES = [example("2026-11-29", true), example("2026-11-27", false)];
-
 // Todos os relatórios, do mais recente ao mais antigo
 
 export function allReports(): ShiftReport[] {
-  return [...loadSaved(), ...EXAMPLES].sort(
+  return loadSaved().sort(
     (a, b) =>
       b.date.localeCompare(a.date) || a.userName.localeCompare(b.userName),
   );

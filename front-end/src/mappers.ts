@@ -7,6 +7,11 @@ export interface Ref {
   nome: string;
 }
 
+export interface EnfermeiroAPI extends Ref {
+  coren: string;
+  cargo: "enfermeiro" | "chefe";
+}
+
 export interface TarefaAPI {
   id: string;
   tarefa: string;

@@ -1,6 +1,5 @@
 import { h } from "../utils/dom.js";
-import { addHistory, getState } from "../store.js";
-
+import { addHistory, assignNurse, getState, isChief } from "../store.js";
 import { RECORD_TYPES } from "../data/mock.js";
 
 import type { Patient, Care, HistoryEntry, RecordType } from "../data/mock.js";
@@ -40,6 +39,32 @@ function SheetTab({ patient, cares, now }: SheetTabProps): Node[] {
   const next = nextDose(patient, now);
 
   return [
+    ...(isChief()
+      ? [
+          h(
+            "form",
+            {
+              class: "history-form",
+              onSubmit: (event: SubmitEvent) => {
+                event.preventDefault();
+                const data = new FormData(
+                  event.currentTarget as HTMLFormElement,
+                );
+                assignNurse(patient.id, String(data.get("nurse")));
+              },
+            },
+            Field({
+              label: "Enfermeiro designado",
+              name: "nurse",
+              options: getState()
+                .users.filter((u) => u.profile === "enfermeiro")
+                .map((u) => u.name),
+              value: patient.nurse,
+            }),
+            Button({ label: "Salvar", type: "submit" }),
+          ),
+        ]
+      : []),
     label("Pontos de atenção"),
 
     TagList(patient.alerts),
@@ -185,6 +210,7 @@ function HistoryTab({ patient, entries }: HistoryTabProps): Node[] {
 export function openPatientModal(
   patientId: string,
   initialTab: PatientTab = "ficha",
+  onBack?: () => void,
 ): void {
   let tab: PatientTab = initialTab;
 
@@ -231,7 +257,7 @@ export function openPatientModal(
 
       return {
         title: `Leito ${patient.bed}`,
-
+        onBack,
         content: [
           h(
             "div",

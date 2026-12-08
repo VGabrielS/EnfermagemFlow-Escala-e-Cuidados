@@ -1,5 +1,5 @@
 import { h } from "../utils/dom.js";
-import { getState } from "../store.js";
+import { getState, getVisiblePatients } from "../store.js";
 
 import { FILTERS, careState, caresOf, hasLate } from "../utils/care.js";
 
@@ -86,7 +86,8 @@ function BedRow(
 // Linha do tempo
 
 function Timeline(): HTMLElement {
-  const { patients, cares, now, filter } = getState();
+  const { cares, now, filter } = getState();
+  const patients = getVisiblePatients();
 
   const nowOffset = shiftOffset(now) / 60;
 

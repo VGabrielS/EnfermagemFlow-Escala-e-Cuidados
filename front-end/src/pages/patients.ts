@@ -1,7 +1,6 @@
 import { h, plural } from "../utils/dom.js";
 import { SHIFT } from "../data/mock.js";
-import { getState } from "../store.js";
-
+import { getState, getVisiblePatients, isChief } from "../store.js";
 import { careState, caresOf, hasLate, nextDose } from "../utils/care.js";
 
 import type { Care, Patient } from "../data/mock.js";
@@ -188,11 +187,12 @@ function PatientCard(
 // Página de pacientes
 
 export function PatientsPage(): Node[] {
-  const { patients, cares, now } = getState();
+  const { cares, now } = getState();
+  const patients = getVisiblePatients();
 
   return [
     PageHeader(
-      "Meus pacientes",
+      isChief() ? "Pacientes" : "Meus pacientes",
       `${plural(patients.length, "leito ocupado", "leitos ocupados")} · ${now}`,
     ),
 

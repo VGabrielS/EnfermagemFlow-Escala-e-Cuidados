@@ -1,3 +1,4 @@
+import type { AppUser } from "../types/user.js";
 export const NOW = "01:48";
 
 interface Shift {
@@ -5,6 +6,7 @@ interface Shift {
   window: string;
   date: string;
   dateShort: string;
+  dateIso: string;
 }
 
 export const SHIFT: Shift = {
@@ -12,21 +14,33 @@ export const SHIFT: Shift = {
   window: "19h às 07h",
   date: "1 de dezembro",
   dateShort: "01/12",
+  dateIso: "2026-12-01",
 };
 
-interface User {
-  name: string;
-  role: string;
-  coren: string;
-}
+export const USERS: AppUser[] = [
+  {
+    name: "Enf. Ana Lima",
+    role: "Enfermeira designada",
+    coren: "123456",
+    profile: "enfermeiro",
+  },
+  {
+    name: "Enf. Marta Ribeiro",
+    role: "Chefe de enfermagem",
+    coren: "654321",
+    profile: "chefe",
+  },
+  {
+    name: "Enf. Carla",
+    role: "Enfermeira designada",
+    coren: "234567",
+    profile: "enfermeiro",
+  },
+];
 
-export const USER: User = {
-  name: "Enf. Ana Lima",
-  role: "Enfermeira designada",
-  coren: "123456",
-};
+export const USER = USERS[0]!;
 
-export const WARDS: string[] = ["Clínica médica"];
+export const WARDS: string[] = ["Clínica médica", "Cirúrgica"];
 
 export const STAFF: string[] = ["Enf. Ana Lima", "Enf. Carla", "Téc. Bruno"];
 
@@ -118,6 +132,18 @@ export const PATIENTS: Patient[] = [
       { name: "AAS 100 mg VO", times: ["08:00"] },
     ],
   },
+  {
+    id: "p4",
+    bed: "22A",
+    name: "Paula Lopes",
+    shortName: "P. Lopes",
+    age: 47,
+    ward: "Cirúrgica",
+    nurse: "Enf. Carla",
+    alerts: [],
+    summary: "Pós-operatório, estável.",
+    meds: [{ name: "Enoxaparina 40 mg SC", times: ["02:30"] }],
+  },
 ];
 
 // Cuidados
@@ -157,9 +183,17 @@ const care = (
 });
 
 export const CARES: Care[] = [
-  care("c1", "p1", "Dipirona 1 g IV", "20:00", "Enf. Ana", "Medicação", true),
+  care(
+    "c1",
+    "p1",
+    "Dipirona 1 g IV",
+    "20:00",
+    "Enf. Ana Lima",
+    "Medicação",
+    true,
+  ),
   care("c2", "p1", "Pressão arterial", "23:00", "Téc. Bruno", "Sinais vitais"),
-  care("c3", "p1", "Curativo", "03:00", "Enf. Ana", "Curativo"),
+  care("c3", "p1", "Curativo", "03:00", "Enf. Ana Lima", "Curativo"),
   care("c4", "p1", "Glicemia capilar", "06:00", "Téc. Bruno", "Exames"),
   care("c5", "p2", "Insulina regular", "22:00", "Enf. Carla", "Medicação"),
   care("c6", "p2", "Sinais vitais", "02:00", "Téc. Bruno", "Sinais vitais"),
@@ -190,6 +224,7 @@ export const CARES: Care[] = [
     "Téc. Bruno",
     "Mobilização",
   ),
+  care("c11", "p4", "Enoxaparina 40 mg", "02:30", "Enf. Carla", "Medicação"),
 ];
 
 // Histórico
@@ -210,7 +245,7 @@ export const HISTORY: HistoryEntry[] = [
     id: "h1",
     patientId: "p1",
     type: "Cuidado concluído",
-    author: "Enf. Ana",
+    author: "Enf. Ana Lima",
     text: "Dipirona 1 g IV",
     time: "20:00",
     date: "01/12",

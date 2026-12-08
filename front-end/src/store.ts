@@ -1,17 +1,14 @@
-import { NOW, SHIFT, USER, PATIENTS, CARES, HISTORY } from "./data/mock.js";
+import { NOW, SHIFT, USERS, PATIENTS, CARES, HISTORY } from "./data/mock.js";
+
+import { buildReport, saveReport } from "./utils/report.js";
 
 import type { Patient, Care, HistoryEntry } from "./data/mock.js";
 
+import type { AppUser } from "./types/user.js";
 // Tipos
 
 type Theme = "light" | "dark";
 type Filter = "all" | "pending" | "completed";
-
-interface AppUser {
-  name: string;
-  role: string;
-  coren: string;
-}
 
 interface AppState {
   now: string;
@@ -21,6 +18,9 @@ interface AppState {
   patients: Patient[];
   cares: Care[];
   history: HistoryEntry[];
+  closedBy: string[];
+  readonly shiftClosed: boolean;
+  users: AppUser[];
 }
 
 interface HistoryData {
@@ -36,6 +36,9 @@ type NewCare = Omit<Care, "id" | "done" | "stepOneDone">;
 const KEYS = {
   user: "ef:user",
   theme: "ef:theme",
+  closedBy: "ef:closed-by",
+  users: "ef:users",
+  nurses: "ef:nurses",
 };
 
 const listeners = new Set<() => void>();
@@ -59,13 +62,37 @@ const state: AppState = {
   filter: "all",
   user: safe(() => {
     const stored = sessionStorage.getItem(KEYS.user);
-    return stored ? (JSON.parse(stored) as AppUser) : null;
+    const user = stored ? (JSON.parse(stored) as AppUser) : null;
+    return user?.profile ? user : null; // descarta sessão antiga, sem perfil
   }),
   theme: safe(() => localStorage.getItem(KEYS.theme) as Theme) ?? "light",
   patients: structuredClone(PATIENTS),
   cares: structuredClone(CARES),
   history: structuredClone(HISTORY),
+  closedBy:
+    safe(() => JSON.parse(localStorage.getItem(KEYS.closedBy) ?? "[]")) ?? [],
+
+  // fechado se o próprio usuário ou a chefe encerrou
+  get shiftClosed(): boolean {
+    return (
+      this.closedBy.includes(this.user?.coren ?? "") ||
+      this.users.some(
+        (u) => u.profile === "chefe" && this.closedBy.includes(u.coren),
+      )
+    );
+  },
+  users:
+    safe(() => JSON.parse(localStorage.getItem(KEYS.users) ?? "null")) ??
+    structuredClone(USERS),
 };
+
+// recupera as trocas de enfermeiro salvas
+const savedNurses: Record<string, string> =
+  safe(() => JSON.parse(localStorage.getItem(KEYS.nurses) ?? "{}")) ?? {};
+
+state.patients.forEach((patient) => {
+  patient.nurse = savedNurses[patient.id] ?? patient.nurse;
+});
 
 document.documentElement.dataset.theme = state.theme;
 
@@ -96,9 +123,11 @@ export function subscribe(listener: () => void): () => void {
 // Autenticação
 
 export function login(coren: string, password: string): boolean {
-  if (!/^\d{4,}$/.test(coren) || !password) return false;
+  const found = state.users.find((user) => user.coren === coren);
 
-  state.user = { ...USER, coren };
+  if (!found || !password) return false;
+
+  state.user = { ...found };
 
   safe(() => sessionStorage.setItem(KEYS.user, JSON.stringify(state.user)));
 
@@ -106,6 +135,19 @@ export function login(coren: string, password: string): boolean {
 
   return true;
 }
+
+export const isChief = (): boolean => state.user?.profile === "chefe";
+
+export const getVisiblePatients = (): Patient[] =>
+  isChief()
+    ? state.patients
+    : state.patients.filter((patient) => patient.nurse === state.user?.name);
+
+export const getVisibleCares = (): Care[] => {
+  const ids = new Set(getVisiblePatients().map((patient) => patient.id));
+
+  return state.cares.filter((care) => ids.has(care.patientId));
+};
 
 export function logout(): void {
   state.user = null;
@@ -155,6 +197,8 @@ function pushHistory(
 // Cuidados
 
 export function confirmMaterial(careId: string): void {
+  // essa verificação garante que essa função só possa ser executava se o plantão estiver aberto
+  if (state.shiftClosed) return;
   const care = findCare(careId);
 
   if (!care) return;
@@ -165,6 +209,7 @@ export function confirmMaterial(careId: string): void {
 }
 
 export function completeCare(careId: string): void {
+  if (state.shiftClosed) return;
   const care = findCare(careId);
 
   if (!care) return;
@@ -182,6 +227,7 @@ export function completeCare(careId: string): void {
 }
 
 export function addCare(data: NewCare): void {
+  if (state.shiftClosed || !isChief()) return;
   state.cares.push({
     id: nextId("c"),
     done: false,
@@ -198,6 +244,7 @@ export function addHistory(
   patientId: string,
   { type, text }: Pick<HistoryData, "type" | "text">,
 ): void {
+  if (state.shiftClosed) return;
   if (!state.user) return;
 
   pushHistory(patientId, {
@@ -206,5 +253,102 @@ export function addHistory(
     author: state.user.name,
   });
 
+  emit();
+}
+
+// Encerra o plantão
+
+export function closeShift(): void {
+  if (state.shiftClosed || !state.user) return;
+
+  // a chefe também registra o relatório de quem ainda não encerrou
+  const closing = isChief()
+    ? [
+        state.user,
+        ...state.users.filter(
+          (u) =>
+            u.profile === "enfermeiro" && !state.closedBy.includes(u.coren),
+        ),
+      ]
+    : [state.user];
+
+  closing.forEach((user) => {
+    saveReport(
+      buildReport({
+        cares: state.cares,
+        patients: state.patients,
+        now: state.now,
+        user,
+      }),
+    );
+    state.closedBy.push(user.coren);
+  });
+
+  safe(() =>
+    localStorage.setItem(KEYS.closedBy, JSON.stringify(state.closedBy)),
+  );
+  emit();
+}
+
+// Verifica se o plantão está encerrado
+
+export function isShiftClosed(): boolean {
+  return state.shiftClosed;
+}
+
+// Equipe (somente a chefe)
+
+function saveTeam(): void {
+  safe(() => {
+    localStorage.setItem(KEYS.users, JSON.stringify(state.users));
+    localStorage.setItem(
+      KEYS.nurses,
+      JSON.stringify(
+        Object.fromEntries(state.patients.map((p) => [p.id, p.nurse])),
+      ),
+    );
+  });
+}
+
+export function addNurse(
+  data: Pick<AppUser, "name" | "coren" | "uf" | "email" | "ward">,
+): boolean {
+  if (!isChief() || state.users.some((u) => u.coren === data.coren)) {
+    return false;
+  }
+
+  state.users.push({
+    ...data,
+    role: "Enfermeira designada",
+    profile: "enfermeiro",
+  });
+
+  saveTeam();
+  emit();
+  return true;
+}
+
+export function removeNurse(coren: string): void {
+  const nurse = state.users.find((u) => u.coren === coren);
+
+  if (!isChief() || nurse?.profile !== "enfermeiro") return;
+
+  state.users = state.users.filter((u) => u.coren !== coren);
+  state.patients.forEach((p) => {
+    if (p.nurse === nurse.name) p.nurse = "";
+  });
+
+  saveTeam();
+  emit();
+}
+
+export function assignNurse(patientId: string, name: string): void {
+  const patient = state.patients.find((p) => p.id === patientId);
+
+  if (!isChief() || !patient) return;
+
+  patient.nurse = name;
+
+  saveTeam();
   emit();
 }

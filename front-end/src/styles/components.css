@@ -13,6 +13,7 @@
   border: 1px solid transparent;
   border-radius: var(--radius-s);
   transition: 0.3s;
+  border-radius: 24px;
 }
 
 .btn:hover {
@@ -22,6 +23,10 @@
 .btn--primary {
   color: #fff;
   background: var(--c-primary);
+}
+
+.controls-header .btn--primary:not(.btn--block) {
+  background: var(--c-danger);
 }
 
 .btn--secondary {
@@ -426,8 +431,189 @@ select.field__control:invalid {
   padding: 22px 24px 24px;
 }
 
+.report-subtitle {
+  margin: 0 0 12px;
+}
+
+.report-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.report-stat {
+  display: flex;
+  flex-direction: column;
+  min-width: 80px;
+  padding: 8px 10px;
+  border: 1px solid #d9dde3;
+  border-radius: 8px;
+}
+
+.report-stat span {
+  font-size: 0.75rem;
+  color: #555;
+}
+.report-stat strong {
+  font-size: 1.4rem;
+}
+.report-stat--late strong {
+  color: #c62828;
+}
+
+.report-title {
+  margin: 16px 0 4px;
+  font-size: 1rem;
+}
+
+.report-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.report-item {
+  display: grid;
+  grid-template-columns: 48px 36px 1fr;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.report-item__time {
+  font-weight: 700;
+}
+.report-item__info {
+  display: flex;
+  flex-direction: column;
+}
+.report-item__info small {
+  color: #666;
+}
+.report-item__responsible {
+  font-size: 0.8rem;
+  color: #555;
+}
+
+.report-item--late .report-item__time,
+.report-item--late .report-item__bed,
+.report-item--late small {
+  color: #c62828;
+}
+
+.report-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
 .form {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+.controls-header {
+  display: flex;
+  gap: 12px;
+}
+
+/* Modal de cadastro de enfermeiro */
+
+.nurse-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.nurse-form__intro {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.nurse-form__row {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1rem;
+}
+
+.nurse-form label {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.nurse-form input,
+.nurse-form select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.7rem 1rem;
+  border: 1px solid #8886;
+  border-radius: 999px; /* diminua para cantos mais retos */
+}
+
+.nurse-form input:focus,
+.nurse-form select:focus {
+  outline: 2px solid #0a54a0;
+  border-color: transparent;
+}
+
+.nurse-form button[type="submit"] {
+  background: #d71600;
+  border-color: #d71600;
+  color: #fff;
+  border-radius: 999px;
+}
+
+.history-form__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.report-done {
+  display: grid;
+  grid-template-columns: 3.5rem 3rem 1fr auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #8884;
+}
+
+.report-done__time,
+.report-done small {
+  opacity: 0.7;
+}
+
+.ward-row {
+  display: grid;
+  grid-template-columns: 3.5rem 1fr auto;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #8884;
+}
+
+.ward-row p {
+  margin: 0;
+}
+
+.modal__heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.modal__back {
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 1.8rem;
+  line-height: 1;
+  padding: 0 0.25rem;
+  cursor: pointer;
+}
+
+.modal__back[hidden] {
+  display: none;
 }

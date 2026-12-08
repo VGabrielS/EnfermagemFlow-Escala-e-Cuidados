@@ -1,5 +1,5 @@
 import { h } from "../utils/dom.js";
-import { getState } from "../store.js";
+import { getState, getVisiblePatients } from "../store.js";
 
 import { FILTERS, careState, caresOf, hasLate } from "../utils/care.js";
 
@@ -85,7 +85,8 @@ function BedCard(
 // Lista de leitos
 
 function BedList(): HTMLElement {
-  const { patients, cares, now, filter } = getState();
+  const { cares, now, filter } = getState();
+  const patients = getVisiblePatients();
 
   return h(
     "div",

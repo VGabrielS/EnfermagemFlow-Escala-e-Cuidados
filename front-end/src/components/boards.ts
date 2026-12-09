@@ -175,7 +175,6 @@ export function AttentionBoards(): HTMLElement {
     Board({
       title: "Prioridade alta",
       empty: "Nenhum cuidado de prioridade alta pendente.",
-
       rows: high
         .map((c) =>
           toRow(

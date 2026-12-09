@@ -22,21 +22,23 @@
 
 .btn--primary {
   color: #fff;
-  background: var(--c-primary);
+  background: var(--gradient-opacity);
+  border-color: var(--verde-agua);
 }
 
 .controls-header .btn--primary:not(.btn--block) {
-  background: var(--c-danger);
+  background: var(--gradient-opacity);
 }
 
 .btn--secondary {
-  color: var(--c-primary);
+  color: var(--blue);
   background: var(--c-surface);
-  border-color: var(--c-primary);
+  border-color: var(--blue);
 }
 
 .btn--ghost {
   color: var(--c-text);
+  background: var(--blue);
 }
 
 .btn--block {
@@ -124,7 +126,8 @@ select.field__control:invalid {
   padding: 3px;
   overflow-x: auto;
   background: var(--c-segment);
-  border-radius: var(--radius-m);
+  border-radius: var(--radius);
+  align-self: flex-start;
 }
 
 .segmented--block {
@@ -143,7 +146,7 @@ select.field__control:invalid {
   color: var(--c-text-2);
   background: transparent;
   border: 0;
-  border-radius: var(--radius-s);
+  border-radius: var(--radius);
 }
 
 .segmented__item:hover {
@@ -153,7 +156,7 @@ select.field__control:invalid {
 
 .segmented__item[aria-pressed="true"] {
   color: #fff;
-  background: var(--c-primary);
+  background: var(--verde-agua);
 }
 
 .segmented__count {

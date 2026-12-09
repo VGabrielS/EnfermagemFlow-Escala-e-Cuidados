@@ -31,7 +31,7 @@ interface NavItem {
 // Itens de navegação
 
 const NAV: NavItem[] = [
-  { route: "aprazamento", label: "Aprazamento" },
+  { route: "aprazamento", label: "SLA" },
   { route: "leitos", label: "Lista por leito" },
   { route: "pacientes", label: "Meus pacientes" },
   { route: "equipe", label: "Equipe" },
@@ -119,7 +119,7 @@ export function Sidebar(current: ProtectedRoute): HTMLElement {
       h(
         "span",
         { class: "sidebar__brand-name" },
-        "Enfermagem ",
+        "Enfermagem",
         h("span", {}, "Flow"),
       ),
 

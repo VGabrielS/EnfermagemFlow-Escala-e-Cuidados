@@ -161,13 +161,13 @@
 .progress__track {
   height: 12px;
   overflow: hidden;
-  background: var(--c-track);
-  border-radius: 3px;
+  background: #c3e3f1;
+  border-radius: 10px;
 }
 
 .progress__fill {
   height: 100%;
-  background: var(--c-progress);
+  background: var(--c-primary);
   border-radius: 3px;
 }
 
@@ -189,7 +189,9 @@
 
 /* Schedule grid */
 .schedule {
-  overflow-x: auto;
+  /* overflow-x: auto; */
+  overflow: auto;
+  max-height: calc(100vh - 200px);
   background: var(--c-surface);
   border: 1px solid var(--c-border);
   border-radius: var(--radius-l);
@@ -203,9 +205,12 @@
 }
 
 .timeline__hours {
-  position: relative;
+  position: sticky;
+  top: 0;
+  z-index: 20;
   height: 44px;
-  border-bottom: 1px solid var(--c-primary);
+  background: var(--blue);
+  color: #fff;
 }
 
 .timeline__bed-label {
@@ -214,7 +219,6 @@
   left: 16px;
   font-size: 13px;
   font-weight: 500;
-  color: var(--c-muted);
 }
 
 .timeline__hour {
@@ -305,7 +309,7 @@
   overflow: hidden;
   background: var(--c-surface);
   border: 1px solid var(--c-border);
-  border-radius: var(--radius-l);
+  border-radius: var(--radius);
 }
 
 .board__head {
@@ -315,11 +319,21 @@
   font-size: 16px;
   font-weight: 700;
   border-bottom: 1px solid var(--c-primary);
+  border-top: 10px solid transparent;
+}
+
+.boards > :nth-child(2) .board__head {
+  border-color: var(--c-warning);
+}
+
+.boards > :nth-child(3) .board__head {
+  border-color: var(--verde-agua);
 }
 
 .board__head--danger {
   color: var(--c-danger);
   border-color: var(--c-danger);
+  border-top: 10px solid var(--c-danger);
 }
 
 .board__count {
@@ -407,7 +421,8 @@
   justify-content: space-between;
   gap: 10px;
   padding: 14px 16px;
-  border-bottom: 1px solid var(--c-primary);
+  border-bottom: 1px solid var(--blue);
+  background-color: #c3e3f1;
 }
 
 .bed-card__id {
@@ -453,7 +468,8 @@
   align-items: center;
   gap: 14px;
   padding: 18px 20px 16px;
-  border-bottom: 1px solid var(--c-primary);
+  border-bottom: 1px solid var(--primary);
+  background: var(--blue);
 }
 
 .patient-card__bed {
@@ -963,16 +979,7 @@
   padding: 1.1rem 2rem;
   border-radius: 16px;
   color: #fff;
-  background: linear-gradient(
-    90deg,
-    #00eeff7b 0%,
-    #00afef73 12%,
-    #0071ce6d 26%,
-    #00479d62 40%,
-    #822d816c 68%,
-    #da1c2c6f 88%,
-    #ff6f5974 100%
-  );
+  background: var(--gradient-opacity);
   align-self: flex-start;
 }
 .signin__time {
@@ -1046,18 +1053,8 @@
   border: 0;
   border-radius: 50px;
   color: #fff;
-  font-weight: 600;
   cursor: pointer;
-  background: linear-gradient(
-    90deg,
-    #00eeff7b 0%,
-    #00afefb7 12%,
-    #0071ceb6 26%,
-    #00479db5 40%,
-    #822d81b9 68%,
-    #da1c2cba 88%,
-    #ff6f59bd 100%
-  );
+  background: var(--btn);
   transition: 0.25s;
   margin-top: 25px;
 }
@@ -1065,6 +1062,12 @@
   filter: contrast(1.5);
   transform: translateY(-2px);
 }
+
+form button.signin__submit {
+  font-weight: 600;
+  font-size: 1rem;
+}
+
 .signin__help {
   margin-top: 1.5rem !important;
   font-size: 0.8rem;

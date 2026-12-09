@@ -24,13 +24,21 @@ const SELECT_TAREFA = `
     LEFT JOIN enfermeiros e ON e.id = t.enfermeiro_id
     LEFT JOIN enfermeiros c ON c.id = t.concluida_por`;
 
-export async function listarTarefas(filtros: FiltrosTarefa): Promise<TarefaEnfermagem[]> {
+export async function listarTarefas(filtros: FiltrosTarefa, usuario?: UsuarioToken): Promise<TarefaEnfermagem[]> {
   const condicoes: string[] = [];
   const params: unknown[] = [];
+
+  // Enfermeiro: só as tarefas dos pacientes dele ou em que ele é o responsável (chefe vê todas)
+  if (usuario && usuario.cargo !== 'chefe') {
+    params.push(usuario.id);
+    condicoes.push(`(p.enfermeiro_id = $${params.length} OR t.enfermeiro_id = $${params.length})`);
+  }
+
   const adicionar = (sql: string, valor: unknown) => {
     params.push(valor);
     condicoes.push(sql.replace('?', `$${params.length}`)); // só troca o "?" pelo $n: o valor nunca entra no SQL
   };
+
 
   if (filtros.ala_id) adicionar('l.ala_id = ?', filtros.ala_id);
   if (filtros.leito_id) adicionar('p.leito_id = ?', filtros.leito_id);

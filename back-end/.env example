@@ -1,13 +1,5 @@
 PORT=3333
-# Atenção: se a senha tiver # @ / ? : %, troque pelo código (#=%23, @=%40, /=%2F, ?=%3F, :=%3A, %=%25)
-DATABASE_URL=postgresql://postgres:SUA_SENHA@localhost:5432/NOME_DO_BANCO
-# true em bancos na nuvem (Neon, Supabase, Render...)
-DATABASE_SSL=false
-JWT_SECRET=troque_por_uma_chave_longa_e_aleatoria
-JWT_EXPIRES_IN=13h
-TZ=America/Sao_Paulo
-# Plantões de 12h: diurno 07h-19h, noturno 19h-07h
-TURNO_DIURNO_INICIO=07:00
-TURNO_NOTURNO_INICIO=19:00
-# Endereço(s) do front, separados por vírgula
+DATABASE_URL=postgresql://postgres:%SUA_SENHA@localhost:5432/EnfermagemFlow
+JWT_SECRET=12345678
 FRONT_URL=http://localhost:5173
+TZ=America/Sao_Paulo

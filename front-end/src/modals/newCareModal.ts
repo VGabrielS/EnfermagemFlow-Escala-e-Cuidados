@@ -2,7 +2,7 @@ import { h } from "../utils/dom.js";
 import { addCare, getState } from "../store.js";
 import { CATEGORIES } from "../data/mock.js";
 
-import type { Category } from "../data/mock.js";
+import type { Category, Patient } from "../data/mock.js";
 
 import { Button } from "../components/button.js";
 import { Field } from "../components/fields.js";
@@ -13,10 +13,21 @@ import { closeModal, openModal } from "./modal.js";
 
 type Priority = "normal" | "high";
 
+// Leitos ocupados da ala, em ordem (CC-01, CC-02, ..., CC-10)
+
+const pacientesDaAla = (ward: string): Patient[] =>
+  getState()
+    .patients.filter((p) => p.ward === ward)
+    .sort((a, b) => a.bed.localeCompare(b.bed, "pt-BR", { numeric: true }));
+
 // Modal de novo cuidado
 
 export function openNewCareModal(): void {
   let priority: Priority = "normal";
+
+  // Escolhas guardadas fora do render: o modal pode ser redesenhado sem perdê-las
+  let alaEscolhida: string | null = null;
+  let pacienteEscolhido: string | null = null;
 
   openModal({
     size: "md",
@@ -28,24 +39,15 @@ export function openNewCareModal(): void {
         const form = event.currentTarget as HTMLFormElement;
         const data = new FormData(form);
 
-        const bed = String(data.get("bed") ?? "")
-          .trim()
-          .toLowerCase();
-
         const patient = getState().patients.find(
-          (p) => p.bed.toLowerCase() === bed,
+          (p) => p.id === String(data.get("patientId") ?? ""),
         );
 
         if (!patient) {
-          const bedInput = form.elements.namedItem(
-            "bed",
-          ) as HTMLInputElement | null;
-
-          if (bedInput) {
-            bedInput.setCustomValidity("Leito não encontrado");
-            bedInput.reportValidity();
-          }
-
+          const bedSelect = form.elements.namedItem(
+            "patientId",
+          ) as HTMLSelectElement | null;
+          bedSelect?.reportValidity(); // "Selecione um item da lista"
           return;
         }
 
@@ -71,6 +73,88 @@ export function openNewCareModal(): void {
       const { wards, staff } = getState();
       const nomesDaEquipe = staff.map((e) => e.nome);
 
+      const ala = alaEscolhida ?? wards[0] ?? "";
+
+      // Leito: só os leitos ocupados da ala escolhida (o valor é o id do paciente)
+      const leitoId = "novo-cuidado-leito";
+      const leitoSelect = h("select", {
+        class: "field__control",
+        id: leitoId,
+        name: "patientId",
+        required: true,
+      }) as HTMLSelectElement;
+
+      // Paciente: preenchido sozinho pelo leito escolhido
+      const pacienteId = "novo-cuidado-paciente";
+      const pacienteInput = h("input", {
+        class: "field__control",
+        id: pacienteId,
+        type: "text",
+        readOnly: true,
+        tabIndex: -1,
+        placeholder: "Escolha o leito",
+      }) as HTMLInputElement;
+
+            // Responsável: começa no enfermeiro designado do paciente (a chefe pode trocar)
+      const responsavelField = Field({
+        label: "Responsável",
+        name: "responsible",
+        options: nomesDaEquipe,
+        value: nomesDaEquipe[0],
+        hint: "Começa no enfermeiro designado do leito",
+      });
+      const responsavelSelect = responsavelField.querySelector("select");
+
+      const mostrarPaciente = (): void => {
+        pacienteEscolhido = leitoSelect.value || null;
+        const paciente = getState().patients.find(
+          (p) => p.id === pacienteEscolhido,
+        );
+        pacienteInput.value = paciente?.name ?? "";
+
+        // leito com enfermeiro designado que está na lista: já vem escolhido
+        if (responsavelSelect && paciente?.nurse && nomesDaEquipe.includes(paciente.nurse)) {
+          responsavelSelect.value = paciente.nurse;
+        }
+      };
+
+      // Monta as opções de leito da ala; mantém o leito escolhido se ele for desta ala
+      const preencherLeitos = (ward: string): void => {
+        const pacientes = pacientesDaAla(ward);
+
+        leitoSelect.replaceChildren(
+          h(
+            "option",
+            { value: "", disabled: true, hidden: true },
+            pacientes.length ? "Escolha o leito" : "Nenhum leito ocupado nesta ala",
+          ),
+          ...pacientes.map((p) => h("option", { value: p.id }, p.bed)),
+        );
+
+        leitoSelect.disabled = pacientes.length === 0;
+        leitoSelect.value = pacientes.some((p) => p.id === pacienteEscolhido)
+          ? (pacienteEscolhido as string)
+          : "";
+        mostrarPaciente();
+      };
+
+      leitoSelect.addEventListener("change", mostrarPaciente);
+      preencherLeitos(ala);
+
+      const alaField = Field({
+        label: "Ala",
+        name: "ward",
+        options: wards,
+        value: ala,
+      });
+
+      // Trocou a ala: troca a lista de leitos e limpa o paciente
+      alaField.querySelector("select")?.addEventListener("change", (event) => {
+        alaEscolhida = (event.target as HTMLSelectElement).value;
+        pacienteEscolhido = null;
+        preencherLeitos(alaEscolhida);
+      });
+
       const form = h(
         "form",
         {
@@ -78,32 +162,37 @@ export function openNewCareModal(): void {
           onSubmit,
         },
 
-        Field({
-          label: "Ala",
-          name: "ward",
-          options: wards,
-          value: wards[0],
-        }),
+        alaField,
 
         h(
           "div",
           { class: "form-row" },
 
-          Field({
-            label: "Leito",
-            name: "bed",
-            placeholder: "12A",
-            autocomplete: "off",
-            onInput: (event: Event) => {
-              (event.target as HTMLInputElement).setCustomValidity("");
-            },
-          }),
+          h(
+            "div",
+            { class: "field" },
+            h(
+              "label",
+              { class: "field__label", htmlFor: leitoId },
+              "Leito",
+              h("span", { class: "field__required" }, "Obrigatório"),
+            ),
+            leitoSelect,
+          ),
 
           Field({
             label: "Horário limite",
             name: "time",
             type: "time",
           }),
+        ),
+
+        h(
+          "div",
+          { class: "field" },
+          h("label", { class: "field__label", htmlFor: pacienteId }, "Paciente"),
+          pacienteInput,
+          h("span", { class: "field__hint" }, "Preenchido pelo leito escolhido"),
         ),
 
         Field({
@@ -130,13 +219,7 @@ export function openNewCareModal(): void {
           "div",
           { class: "form-row form-row--staff" },
 
-          Field({
-            label: "Responsável",
-            name: "responsible",
-            options: nomesDaEquipe,
-            value: nomesDaEquipe[0],
-            hint: "Profissional ou turno que executa",
-          }),
+          responsavelField,
 
           h(
             "div",

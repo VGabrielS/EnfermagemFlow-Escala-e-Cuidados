@@ -22,6 +22,8 @@ export interface TarefaAPI {
   horario_limite: string | null;
   status: "pendente" | "concluida" | "cancelada";
   material_confirmado: boolean;
+  concluida_em: string | null;
+  concluida_por: Ref | null;
   paciente: Ref;
   enfermeiro: Ref | null;
 }
@@ -56,7 +58,6 @@ export interface PlantaoAPI {
   iniciado_em: string | null;
   encerrado_em: string | null;
 }
-
 
 const TZ = "America/Sao_Paulo";
 
@@ -258,6 +259,8 @@ export function toCare(t: TarefaAPI): Care {
     done: t.status === "concluida",
     stepOneDone: t.material_confirmado,
     priority: t.prioridade === "alta" ? "high" : "normal",
+    completedAt: t.concluida_em ? hhmm(t.concluida_em) : null,
+    completedBy: t.concluida_por?.nome ?? null,
   };
 }
 

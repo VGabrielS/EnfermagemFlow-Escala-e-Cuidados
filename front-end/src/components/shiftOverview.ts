@@ -1,7 +1,15 @@
 import { h } from "../utils/dom.js";
-import { getState, getVisibleCares, isChief, setFilter } from "../store.js";
+import {
+  getScopedCares,
+  getState,
+  isChief,
+  setFilter,
+  setWard,
+} from "../store.js";
 import { shiftHourLabels } from "../utils/time.js";
 import { FILTERS, careState, progressOf } from "../utils/care.js";
+import type { FilterValue } from "../utils/care.js";
+export type { FilterValue }; // a lista por leito importa daqui
 
 import type { Care } from "../data/mock.js";
 
@@ -11,20 +19,6 @@ import { PageHeader } from "./pageHeader.js";
 // Tipos
 
 type ViewMode = "grade" | "lista";
-
-export type FilterValue = "all" | "pending" | "completed";
-
-interface ToolbarItem {
-  value: FilterValue;
-  label: string;
-  count?: number;
-}
-
-interface FilterDefinition {
-  value: FilterValue;
-  label: string;
-  match: (state: ReturnType<typeof careState>) => boolean;
-}
 
 // Progresso do plantão
 
@@ -86,18 +80,45 @@ function ShiftProgress(cares: Care[], now: string): HTMLElement {
   ) as HTMLElement;
 }
 
+// Seleção de ala
+
+function WardSelect(): HTMLElement {
+  const { wards, ward } = getState();
+
+  return h(
+    "label",
+    { class: "ward-select" },
+
+    h("span", { class: "ward-select__label" }, "Ala"),
+
+    h(
+      "select",
+      {
+        class: "ward-select__control",
+        "aria-label": "Filtrar por ala",
+        onChange: (event: Event) =>
+          setWard((event.target as HTMLSelectElement).value),
+      },
+      h("option", { value: "", selected: !ward }, "Todas as alas"),
+      wards.map((name) =>
+        h("option", { value: name, selected: name === ward }, name),
+      ),
+    ),
+  ) as HTMLElement;
+}
+
 // Barra de ferramentas
 
 function Toolbar(cares: Care[], now: string, view: ViewMode): HTMLElement {
   const states = cares.map((care) => careState(care, now));
 
-  const items: ToolbarItem[] = (FILTERS as FilterDefinition[]).map(
-    ({ value, label, match }) => ({
-      value,
-      label,
-      count: states.filter(match).length,
-    }),
-  );
+  // Todos · No prazo · Atenção · Atrasados · Concluídos, com a contagem de cada um
+  const items = FILTERS.map(({ value, label, dot, match }) => ({
+    value,
+    label,
+    ...(dot ? { dot } : {}),
+    count: states.filter(match).length,
+  }));
 
   return h(
     "div",
@@ -111,6 +132,10 @@ function Toolbar(cares: Care[], now: string, view: ViewMode): HTMLElement {
       label: "Filtrar cuidados",
       onChange: (value: FilterValue) => setFilter(value),
     }),
+
+    // Filtro de ala (só a chefe, que vê todas as alas)
+
+    isChief() && WardSelect(),
 
     // Modo de visualização
 
@@ -133,12 +158,12 @@ function Toolbar(cares: Care[], now: string, view: ViewMode): HTMLElement {
 // Visão geral do plantão
 
 export function ShiftOverview(view: ViewMode): Node[] {
-  const { now, shift } = getState();
-  const cares = getVisibleCares();
+  const { now, shift, ward } = getState();
+  const cares = getScopedCares();
 
   return [
     PageHeader(
-      isChief() ? "Todas as alas" : "Meus leitos",
+      isChief() ? (ward ?? "Todas as alas") : "Meus leitos",
       `${shift.name}, ${shift.window} · ${shift.date}`,
     ),
 

@@ -42,8 +42,10 @@ function footStatus(cares: Care[], now: string): FootStatus {
 
   const late = states.filter((state) => state === "late").length;
 
-  const pending = states.filter((state) => state === "pending").length;
-
+  // pendentes = no prazo + atenção (os atrasados já contam acima)
+  const pending = states.filter(
+    (state) => state === "pending" || state === "warning",
+  ).length;
   return late
     ? {
         text: plural(late, "atrasado", "atrasados"),

@@ -1,4 +1,4 @@
-import { shiftOffset } from "./time.js";
+import { formatDuration, minutesUntil, shiftOffset } from "./time.js";
 import type { Care } from "../data/mock.js";
 
 export interface Medication {
@@ -9,13 +9,16 @@ export interface Patient {
   meds: Medication[];
 }
 
-export type CareState = "done" | "late" | "pending";
-export type CareVisual = CareState | "medication";
-export type FilterValue = "all" | "pending" | "late" | "done";
+// 4 estados do monitoramento: concluído, no prazo, atenção e atrasado
+export type CareState = "done" | "pending" | "warning" | "late";
+export type CareVisual = CareState;
+export type FilterValue = "all" | CareState;
 
 export interface Filter {
   value: FilterValue;
   label: string;
+  dot?: CareState; // bolinha de cor do estado (Todos não tem)
+  empty: string; // mensagem quando nenhum leito tem cuidado nesse estado
   match: (state: CareState) => boolean;
 }
 
@@ -25,24 +28,98 @@ export interface Progress {
   percent: number;
 }
 
+// Regras do monitoramento (iguais para todas as alas)
+export const ATENCAO_MIN = 15; // faltando 15 min ou menos: atenção
+export const TOLERANCIA_MIN = 15; // passou do horário há mais de 15 min: atrasado
+
 export const careState = (care: Care, now: string): CareState => {
   if (care.done) return "done";
-  return shiftOffset(care.time) < shiftOffset(now) ? "late" : "pending";
+
+  const faltam = minutesUntil(care.time, now); // negativo = já passou do horário
+  if (faltam < -TOLERANCIA_MIN) return "late";
+  if (faltam <= ATENCAO_MIN) return "warning";
+  return "pending";
 };
 
-export const careVisual = (care: Care, now: string): CareVisual => {
+export const careVisual = (care: Care, now: string): CareVisual =>
+  careState(care, now);
+
+
+// Texto curto do prazo: "em 40 min", "no horário", "passou há 5 min", "atrasado há 30 min"
+export function dueLabel(care: Care, now: string): string {
+  const faltam = minutesUntil(care.time, now);
   const state = careState(care, now);
-  return state === "pending" && care.category === "Medicação"
-    ? "medication"
-    : state;
-};
 
+  if (state === "late") return `atrasado há ${formatDuration(-faltam)}`;
+  if (faltam > 0) return `em ${formatDuration(faltam)}`;
+  if (faltam === 0) return "no horário";
+  return `passou há ${formatDuration(-faltam)}`;
+}
+
+// Filtro da tela inicial = os 4 estados do monitoramento (+ Todos)
 export const FILTERS: readonly Filter[] = [
-  { value: "all", label: "Todos", match: () => true },
-  { value: "pending", label: "Pendentes", match: (state) => state !== "done" },
-  { value: "late", label: "Atrasados", match: (state) => state === "late" },
-  { value: "done", label: "Concluídos", match: (state) => state === "done" },
+  {
+    value: "all",
+    label: "Todos",
+    empty: "Nenhum leito para mostrar.",
+    match: () => true,
+  },
+  {
+    value: "pending",
+    label: "No prazo",
+    dot: "pending",
+    empty: "Nenhum leito com cuidados no prazo.",
+    match: (state) => state === "pending",
+  },
+  {
+    value: "warning",
+    label: "Atenção",
+    dot: "warning",
+    empty: "Nenhum leito com cuidados em atenção.",
+    match: (state) => state === "warning",
+  },
+  {
+    value: "late",
+    label: "Atrasados",
+    dot: "late",
+    empty: "Nenhum leito com cuidados atrasados.",
+    match: (state) => state === "late",
+  },
+  {
+    value: "done",
+    label: "Concluídos",
+    dot: "done",
+    empty: "Nenhum leito com cuidados concluídos.",
+    match: (state) => state === "done",
+  },
 ];
+
+// Com um filtro escolhido (Pendentes, Atrasados, Concluídos), só ficam os leitos
+// que têm pelo menos um cuidado nesse estado. "Todos" mostra todos os leitos.
+export function patientsMatchingFilter<P extends { id: string }>(
+  patients: readonly P[],
+  cares: readonly Care[],
+  now: string,
+  filter: string,
+): P[] {
+  const selected = FILTERS.find((item) => item.value === filter);
+  if (!selected || selected.value === "all") return [...patients];
+
+  return patients.filter((patient) =>
+    cares.some(
+      (care) =>
+        care.patientId === patient.id && selected.match(careState(care, now)),
+    ),
+  );
+}
+
+// Mensagem para quando nenhum leito tem cuidado no filtro escolhido
+export function emptyFilterMessage(filter: string): string {
+  return (
+    FILTERS.find((item) => item.value === filter)?.empty ??
+    "Nenhum leito para mostrar."
+  );
+}
 
 export const byTime = (a: Care, b: Care): number =>
   shiftOffset(a.time) - shiftOffset(b.time);

@@ -52,6 +52,7 @@ interface AppState {
   shiftClosed: boolean;
   reports: ShiftReport[];
   teamPage: number;
+  patientsPage: number;
 }
 
 type NewCare = Omit<
@@ -104,6 +105,7 @@ const state: AppState = {
   reports: [],
 
   teamPage: 1,
+  patientsPage: 1,
 };
 
 document.documentElement.dataset.theme = state.theme;
@@ -313,6 +315,7 @@ export function logout(): void {
   state.filter = "all";
   state.page = 1;
   state.teamPage = 1;
+  state.patientsPage = 1;
   alasRef = [];
   state.ward = null;
   state.shiftClosed = false;
@@ -346,7 +349,14 @@ export function setFilter(filter: Filter): void {
 // Filtro de ala da tela inicial (null = todas as alas)
 export function setWard(ward: string | null): void {
   state.ward = ward || null;
-  state.page = 1; // outra ala, outra lista: volta para a primeira página
+  state.page = 1; 
+  state.patientsPage = 1;
+  emit();
+}
+
+// Paginação da tela Pacientes
+export function setPatientsPage(page: number): void {
+  state.patientsPage = Math.max(1, Math.floor(page));
   emit();
 }
 

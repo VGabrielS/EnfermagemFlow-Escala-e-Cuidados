@@ -532,7 +532,7 @@
   align-items: center;
   gap: 14px;
   padding: 18px 20px 16px;
-  border-bottom: 1px solid var(--primary);
+  border-bottom: 1px solid var(--c-border);
   background: var(--blue);
 }
 
@@ -1308,24 +1308,73 @@ form button.signin__submit {
   border-color: var(--c-warning);
 }
 
-.state-legend .dot {
-  width: 12px;
-  height: 12px;
+/* Card da ala (modal): subtítulo, números coloridos e cor do leito */
+.ward-subtitle {
+  margin: -4px 0 14px;
+  color: var(--c-muted);
+  font-size: 13px;
 }
 
-.state-legend .dot--late {
+.ward-stats {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.ward-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--c-border);
+  border-top: 4px solid var(--c-border);
+  border-radius: 10px;
+}
+
+.ward-stat span {
+  font-size: 12px;
+  color: var(--c-muted);
+}
+
+.ward-stat strong {
+  font-size: 1.5rem;
+}
+
+.ward-stat--total { border-top-color: var(--c-primary); }
+.ward-stat--pending { border-top-color: var(--c-info); background: var(--c-info-bg); }
+.ward-stat--warning { border-top-color: var(--c-warning); background: var(--c-warning-bg); }
+.ward-stat--late { border-top-color: var(--c-danger); background: var(--c-danger-bg); }
+.ward-stat--done { border-top-color: var(--c-success-solid); background: var(--c-success-bg); }
+
+.ward-stat--warning strong { color: var(--c-warning-text); }
+.ward-stat--late strong { color: var(--c-danger); }
+.ward-stat--done strong { color: var(--c-success-text); }
+
+.ward-row small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ward-row small .dot {
+  width: 9px;
+  height: 9px;
+}
+
+.ward-row small .dot--late {
   background: var(--c-danger);
   border-color: var(--c-danger);
 }
 
-.state-legend__count {
-  font-weight: 700;
+.ward-row--late .ward-row__bed { color: var(--c-danger); }
+.ward-row--warning .ward-row__bed { color: var(--c-warning-text); }
+
+@media (max-width: 640px) {
+  .ward-stats { grid-template-columns: repeat(3, 1fr); }
 }
 
-.state-legend__item--late .state-legend__count {
-  color: var(--c-danger);
-}
-
-.state-legend__item--warning .state-legend__count {
-  color: var(--c-warning-text);
+/* Tela Pacientes: filtro de ala alinhado à direita */
+.toolbar--end {
+  justify-content: flex-end;
+  margin-bottom: 16px;
 }

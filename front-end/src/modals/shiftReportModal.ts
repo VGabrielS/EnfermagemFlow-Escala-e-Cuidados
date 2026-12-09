@@ -2,7 +2,6 @@ import { h } from "../utils/dom.js";
 import {
   closeShift,
   getState,
-  isChief,
   loadReports,
   reportsLoaded,
 } from "../store.js";
@@ -20,7 +19,7 @@ export function openShiftReportModal(): void {
   // plantão já encerrado: busca o relatório gravado (o modal se redesenha ao chegar)
   if (getState().shiftClosed && !reportsLoaded()) void loadReports();
   openModal({
-    size: "md",
+    size: "lg",
 
     render: () => {
       const state = getState();
@@ -54,16 +53,7 @@ export function openShiftReportModal(): void {
               : Button({
                   label: "✓ Encerrar plantão",
                   variant: "primary",
-                  onClick: async (event: Event) => {
-                    if (isChief()) {
-                      openCloseShiftConfirmModal();
-                      return;
-                    }
-
-                    const botao = event.currentTarget as HTMLButtonElement;
-                    botao.disabled = true;
-                    if (!(await closeShift())) botao.disabled = false;
-                  },
+                   onClick: () => openCloseShiftConfirmModal(),
                 }),
           ),
         ],
@@ -76,7 +66,7 @@ export function openShiftReportModal(): void {
 
 export function openSavedReportModal(report: ShiftReport): void {
   openModal({
-    size: "md",
+    size: "lg",
 
     render: () => ({
       title: `Relatório de ${formatDate(report.date)}`,

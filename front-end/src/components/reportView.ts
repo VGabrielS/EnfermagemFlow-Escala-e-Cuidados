@@ -1,63 +1,91 @@
 import { h } from "../utils/dom.js";
-import { summarize } from "../utils/report.js";
+import { formatDate, summarize } from "../utils/report.js";
 
 import type { ReportCare, ShiftReport } from "../utils/report.js";
+
+// Quantas pendências aparecem abertas; o resto fica em "Ver mais"
+const PENDENCIAS_VISIVEIS = 8;
+// Enfermeiro: lista os leitos; acima disso (chefe), só a contagem
+const LEITOS_LISTADOS = 12;
 
 function formatDuration(total: number): string {
   const hours = Math.floor(total / 60);
   const minutes = total % 60;
-  return hours ? `${hours} h ${minutes} min` : `${minutes} min`;
+  if (!hours) return `${minutes} min`;
+  return minutes ? `${hours} h ${minutes} min` : `${hours} h`;
 }
 
-function message(care: ReportCare, closed: boolean): string {
+// Etiqueta de prazo da pendência: "Atrasado 3 h 51 min", "Em 20 min", "Pendente"
+function prazo(care: ReportCare, closed: boolean): { text: string; tone: string } {
   if (care.diff < 0) {
-    const late = `Atrasado há ${formatDuration(-care.diff)}`;
-    return closed ? `${late} no encerramento` : late;
+    return { text: `Atrasado ${formatDuration(-care.diff)}`, tone: "late" };
   }
-
-  if (closed) return "Pendente no encerramento";
-
-  return care.diff ? `Em ${formatDuration(care.diff)}` : "Agora";
+  if (closed) return { text: "Pendente", tone: "pending" };
+  if (care.diff <= 15) {
+    return { text: care.diff ? `Em ${formatDuration(care.diff)}` : "Agora", tone: "warning" };
+  }
+  return { text: `Em ${formatDuration(care.diff)}`, tone: "pending" };
 }
 
-function Stat(label: string, value: string | number, late = false) {
+function Stat(label: string, value: string | number, tone = "") {
   return h(
     "div",
-    { class: late ? "report-stat report-stat--late" : "report-stat" },
+    { class: `rpt-stat${tone ? ` rpt-stat--${tone}` : ""}` },
     h("span", {}, label),
     h("strong", {}, value),
   );
 }
 
-function PendingItem(care: ReportCare, closed: boolean) {
+function PendingRow(care: ReportCare, closed: boolean) {
+  const { text, tone } = prazo(care, closed);
+
   return h(
     "li",
-    { class: care.diff < 0 ? "report-item report-item--late" : "report-item" },
-    h("span", { class: "report-item__time" }, care.time),
-    h("strong", { class: "report-item__bed" }, care.bed),
+    { class: `rpt-row rpt-row--${tone}` },
+    h("span", { class: "rpt-row__time" }, care.time),
+    h("span", { class: "rpt-row__bed" }, care.bed),
     h(
-      "div",
-      { class: "report-item__info" },
-      h("span", {}, care.title),
-      h("small", {}, message(care, closed)),
-      h(
-        "span",
-        { class: "report-item__responsible" },
-        `Responsável: ${care.responsible}`,
-      ),
+      "span",
+      { class: "rpt-row__info" },
+      h("strong", {}, care.title),
+      h("small", {}, care.responsible),
     ),
+    h("span", { class: `rpt-pill rpt-pill--${tone}` }, text),
   );
 }
 
-function DoneItem(care: ReportCare) {
+function DoneRow(care: ReportCare) {
   return h(
     "li",
-    { class: "report-done" },
-    h("span", { class: "report-done__time" }, care.time),
-    h("strong", {}, care.bed),
-    h("span", {}, care.title),
-    h("small", {}, care.responsible),
+    { class: "rpt-row rpt-row--done" },
+    h("span", { class: "rpt-row__time" }, care.time),
+    h("span", { class: "rpt-row__bed" }, care.bed),
+    h(
+      "span",
+      { class: "rpt-row__info" },
+      h("strong", {}, care.title),
+      h("small", {}, care.responsible),
+    ),
+    h("span", { class: "rpt-pill rpt-pill--done" }, "✓ Concluído"),
   );
+}
+
+// Lista longa: mostra as primeiras e guarda o resto em "Ver mais"
+function ListaComVerMais(rows: HTMLElement[], resto: string) {
+  const visiveis = rows.slice(0, PENDENCIAS_VISIVEIS);
+  const ocultas = rows.slice(PENDENCIAS_VISIVEIS);
+
+  return [
+    h("ul", { class: "rpt-list" }, ...visiveis),
+    ocultas.length
+      ? h(
+          "details",
+          { class: "rpt-more" },
+          h("summary", {}, `Ver mais ${ocultas.length} ${resto}`),
+          h("ul", { class: "rpt-list" }, ...ocultas),
+        )
+      : null,
+  ];
 }
 
 // Conteúdo do relatório (usado no plantão atual e no histórico)
@@ -67,44 +95,87 @@ export function ReportView(report: ShiftReport, closed: boolean) {
   const open = report.cares.filter((care) => !care.done);
   const completed = report.cares.filter((care) => care.done);
 
+  // Chefe (todas as alas) ou muitos leitos: só a contagem; senão, os leitos um a um
+  const listarLeitos = !report.allWards && report.beds.length <= LEITOS_LISTADOS;
+
   return [
+    // Cabeçalho: plantão, quem, escopo e horário
     h(
-      "p",
-      { class: "report-subtitle" },
-      `${report.allWards ? "Todas as alas" : `Leitos de ${report.userName}`} · ${report.beds.join(", ") || "nenhum"}`,
+      "div",
+      { class: "rpt-head" },
+      h(
+        "div",
+        {},
+        h("strong", { class: "rpt-head__shift" }, `${report.shiftName} · ${formatDate(report.date)}`),
+        h(
+          "span",
+          { class: "rpt-head__who" },
+          `${report.userName} · ${report.allWards ? "Todas as alas" : "Seus leitos"} · ${report.beds.length} ${report.beds.length === 1 ? "leito" : "leitos"}`,
+        ),
+      ),
+      h(
+        "span",
+        { class: `rpt-head__status${closed ? " is-closed" : ""}` },
+        closed ? `Encerrado às ${report.closedAt}` : `Parcial · ${report.closedAt}`,
+      ),
+    ),
+
+    listarLeitos && report.beds.length
+      ? h(
+          "div",
+          { class: "rpt-beds" },
+          report.beds.map((bed) => h("span", { class: "rpt-bed" }, bed)),
+        )
+      : null,
+
+    // Progresso e números
+    h(
+      "div",
+      { class: "rpt-progress" },
+      h("div", { class: "rpt-progress__track" }, h("div", { class: "rpt-progress__fill", style: `width:${percent}%` })),
+      h("span", {}, `${percent}% executado`),
     ),
 
     h(
       "div",
-      { class: "report-stats" },
+      { class: "rpt-stats" },
       Stat("Cuidados", total),
-      Stat("Concluídos", done),
-      Stat("Pendentes", pending),
-      Stat("Atrasados", late, true),
-      Stat("Execução", `${percent}%`),
+      Stat("Concluídos", done, "done"),
+      Stat("Pendentes", pending, "pending"),
+      Stat("Atrasados", late, late ? "late" : ""),
     ),
 
-    h("h3", { class: "report-title" }, "Pendências para a passagem de plantão"),
-
+    // Pendências (passagem de plantão)
     open.length
       ? h(
-          "ul",
-          { class: "report-list" },
-          ...open.map((care) => PendingItem(care, closed)),
-        )
-      : h("p", { class: "report-empty" }, "Nenhuma pendência."),
-    // concluídos: só no relatório da chefe
-    ...(report.allWards
-      ? [
+          "section",
+          {},
           h(
             "h3",
-            { class: "report-title" },
-            `Cuidados concluídos (${completed.length})`,
+            { class: "rpt-title" },
+            "Pendências para a passagem de plantão",
+            h("span", { class: "rpt-title__count" }, open.length),
           ),
-          completed.length
-            ? h("ul", { class: "report-list" }, ...completed.map(DoneItem))
-            : h("p", { class: "report-empty" }, "Nenhum cuidado concluído."),
-        ]
-      : []),
-  ];
+          ...ListaComVerMais(
+            open.map((care) => PendingRow(care, closed) as HTMLElement),
+            open.length - PENDENCIAS_VISIVEIS === 1 ? "pendência" : "pendências",
+          ),
+        )
+      : h(
+          "div",
+          { class: "rpt-ok", role: "status" },
+          h("strong", {}, "✓ Plantão concluído sem pendências"),
+          h("span", {}, "Todos os cuidados foram registrados. Nada a repassar ao próximo plantão."),
+        ),
+
+    // Concluídos: fechados por padrão (abre ao clicar)
+    completed.length
+      ? h(
+          "details",
+          { class: "rpt-done" },
+          h("summary", {}, `Cuidados concluídos (${completed.length})`),
+          h("ul", { class: "rpt-list" }, ...completed.map(DoneRow)),
+        )
+      : null,
+  ].filter((node): node is HTMLElement => Boolean(node));
 }

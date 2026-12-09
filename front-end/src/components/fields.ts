@@ -109,7 +109,7 @@ export function PasswordField({
   }) as HTMLInputElement;
 
   const icon = h("img", {
-    src: "./src/imgs/olho-fechado.svg",
+    src: "/imgs/olho-fechado.svg",
     alt: "",
   }) as HTMLImageElement;
 
@@ -124,7 +124,7 @@ export function PasswordField({
 
         input.type = show ? "text" : "password";
 
-        icon.src = `./src/imgs/${show ? "olho" : "olho-fechado"}.svg`;
+        icon.src = `/imgs/${show ? "olho" : "olho-fechado"}.svg`;
 
         toggle.setAttribute(
           "aria-label",

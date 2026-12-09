@@ -57,8 +57,8 @@ export function openModal({ size = "md", render }: ModalOptions): void {
     h("img", {
       src:
         getState().theme === "dark"
-          ? "./src/imgs/voltar.svg"
-          : "./src/imgs/voltar-dark.svg",
+          ? "/imgs/voltar.svg"
+          : "/imgs/voltar-dark.svg",
       alt: "",
     }),
   ) as HTMLButtonElement;

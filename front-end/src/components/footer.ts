@@ -16,7 +16,7 @@ export const Footer = (): HTMLElement =>
         { class: "footer-logo-gray" },
 
         h("img", {
-          src: "./src/imgs/logo.jpg",
+          src: "/imgs/logo.jpg",
           alt: "EnfermagemFlow",
         }),
       ),

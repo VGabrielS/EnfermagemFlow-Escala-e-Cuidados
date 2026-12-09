@@ -1,10 +1,18 @@
 import { h, plural } from "../utils/dom.js";
-import { getState, isChief, loadReports, reportsLoaded } from "../store.js";
+import { getState, isChief, loadReports, reportsLoaded, setReportsPage } from "../store.js";
 import { formatDate, summarize } from "../utils/report.js";
 import type { ShiftReport } from "../utils/report.js";
 
 import { openSavedReportModal } from "../modals/shiftReportModal.js";
 import { PageHeader } from "../components/pageHeader.js";
+import { Pagination, paginate } from "../components/pagination.js";
+
+const RELATORIOS_POR_PAGINA = 10;
+
+function irParaPagina(page: number): void {
+  setReportsPage(page);
+  window.scrollTo({ top: 0 });
+}
 
 function ReportCard(report: ShiftReport) {
   const { total, done, late } = summarize(report);
@@ -23,7 +31,7 @@ function ReportCard(report: ShiftReport) {
       {},
       `${report.shiftName} · encerrado às ${report.closedAt}`,
     ),
-    h("span", {}, `${done} de ${total} concluídos · ${late} atrasados`),
+    h("span", {}, `${done} de ${total} concluídos · ${plural(late, "atrasado", "atrasados")}`),
   );
 }
 
@@ -32,9 +40,10 @@ export const ReportsPage = (): Node[] => {
   if (!reportsLoaded()) void loadReports();
 
   // o servidor já filtra: enfermeiro recebe os dele, chefe recebe os de todos
-  const reports = getState().reports;
+  const { reports, reportsPage } = getState();
+  const slice = paginate(reports, reportsPage, RELATORIOS_POR_PAGINA);
 
-  return [
+  const nodes: (Node | null)[] = [
     PageHeader(
       "Relatórios",
       `${plural(reports.length, " relatório", ` relatórios`)}`,
@@ -51,7 +60,11 @@ export const ReportsPage = (): Node[] => {
     !reportsLoaded()
       ? h("p", { class: "report-empty" }, "Carregando relatórios…")
       : reports.length
-        ? h("div", { class: "history-list" }, ...reports.map(ReportCard))
+        ? h("div", { class: "history-list" }, ...slice.items.map(ReportCard))
         : h("p", { class: "report-empty" }, "Nenhum relatório registrado."),
-  ] as Node[];
+
+    Pagination({ slice, label: "relatórios", onChange: irParaPagina }),
+  ];
+
+  return nodes.filter((node): node is Node => node !== null);
 };

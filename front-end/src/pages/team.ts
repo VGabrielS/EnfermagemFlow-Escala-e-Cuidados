@@ -68,18 +68,22 @@ export const TeamPage = (): Node[] => {
       { class: "team" },
       h(
         "div",
-        { class: "team__row team__row--head" },
-        [
-          "Enfermeiro",
-          "Leitos designados",
-          "Pendentes",
-          "Atrasados",
-          "Ação",
-        ].map((t) => h("span", {}, t)),
+        { class: "team-container" },
+        h(
+          "div",
+          { class: "team__row team__row--head" },
+          [
+            "Enfermeiro",
+            "Leitos designados",
+            "Pendentes",
+            "Atrasados",
+            "Ação",
+          ].map((t) => h("span", {}, t)),
+        ),
+        slice.items.length
+          ? slice.items.map(NurseRow)
+          : h("p", { class: "team__empty" }, "Nenhum enfermeiro cadastrado."),
       ),
-      slice.items.length
-        ? slice.items.map(NurseRow)
-        : h("p", { class: "team__empty" }, "Nenhum enfermeiro cadastrado."),
     ) as HTMLElement,
     Pagination({ slice, label: "enfermeiros", onChange: irParaPagina }),
   ];

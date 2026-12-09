@@ -28,10 +28,12 @@ import type { Patient, Care, HistoryEntry } from "./data/mock.js";
 
 import type { AppUser } from "./types/user.js";
 import type { ShiftReport } from "./utils/report.js";
+import type { FilterValue } from "./utils/care.js";
+
 // Tipos
 
 type Theme = "light" | "dark";
-type Filter = "all" | "pending" | "completed";
+type Filter = FilterValue;
 
 interface AppState {
   now: string;

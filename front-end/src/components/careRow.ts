@@ -1,6 +1,5 @@
 import { h } from "../utils/dom.js";
-import { careState } from "../utils/care.js";
-
+import { careState, dueLabel } from "../utils/care.js";
 import type { Care } from "../data/mock.js";
 
 // Tipos
@@ -19,8 +18,13 @@ export function CareRow(
 ): HTMLDivElement {
   const state = careState(care, now);
 
+  // Atrasado e atenção mostram o prazo junto do responsável
   const meta =
-    state === "late" ? `Atrasado · ${care.responsible}` : care.responsible;
+    state === "late"
+      ? `Atrasado · ${care.responsible}`
+      : state === "warning"
+        ? `Atenção: ${dueLabel(care, now)} · ${care.responsible}`
+        : care.responsible;
 
   const checkClass = `check check--${state}${compact ? " check--sm" : ""}`;
 

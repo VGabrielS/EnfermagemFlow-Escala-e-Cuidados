@@ -1,22 +1,21 @@
 import { h } from "../utils/dom.js";
 import { getScopedCares, getState } from "../store.js";
 
-import { byTime, careState } from "../utils/care.js";
-
-import { paginate } from "./pagination.js";
+import { byTime, careState, dueLabel } from "../utils/care.js";
 
 import { formatDuration, minutesUntil } from "../utils/time.js";
 
 import { openCareModal } from "../modals/careModal.js";
+import { paginate } from "./pagination.js";
 
 import type { Care, Patient } from "../data/mock.js";
 
 // Tipos
 
-type BoardTone = "danger" | "normal";
+type BoardTone = "danger" | "warning" | "normal";
 
 interface BoardProps {
-  id: string;
+  id: string; // identifica o painel para lembrar a página
   title: string;
   rows: Node[];
   empty?: string;
@@ -122,6 +121,7 @@ function BoardRow({
   tone,
 }: BoardRowProps): HTMLButtonElement {
   const danger = tone === "danger";
+  const timeTone = tone && tone !== "normal" ? ` board__time--${tone}` : "";
 
   return h(
     "button",
@@ -151,7 +151,7 @@ function BoardRow({
     h(
       "span",
       {
-        class: `board__time${danger ? " board__time--danger" : ""}`,
+        class: `board__time${timeTone}`,
       },
       timeLabel,
     ),
@@ -163,6 +163,7 @@ function BoardRow({
 export function AttentionBoards(): HTMLElement {
   const { patients, now } = getState();
   const cares = getScopedCares();
+
   // Localiza o paciente associado ao cuidado
 
   const patientOf = (care: Care): Patient | undefined =>
@@ -190,6 +191,12 @@ export function AttentionBoards(): HTMLElement {
 
   const sorted = [...cares].sort(byTime);
 
+  // Cor do prazo na linha: atrasado (vermelho), atenção (amarelo) ou normal
+  const toneOf = (care: Care): BoardTone => {
+    const state = careState(care, now);
+    return state === "late" ? "danger" : state === "warning" ? "warning" : "normal";
+  };
+
   // Cuidados atrasados
 
   const late = sorted.filter((c) => careState(c, now) === "late");
@@ -199,10 +206,12 @@ export function AttentionBoards(): HTMLElement {
   const high = sorted.filter((c) => c.priority === "high" && !c.done);
 
   // Medicações pendentes
+  // (no prazo ou em atenção; as atrasadas já estão no painel de atrasados)
 
-  const medication = sorted.filter(
-    (c) => c.category === "Medicação" && careState(c, now) === "pending",
-  );
+  const medication = sorted.filter((c) => {
+    const state = careState(c, now);
+    return c.category === "Medicação" && (state === "pending" || state === "warning");
+  });
 
   return h(
     "div",
@@ -234,14 +243,7 @@ export function AttentionBoards(): HTMLElement {
       empty: "Nenhum cuidado de prioridade alta pendente.",
 
       rows: high
-        .map((c) =>
-          toRow(
-            c,
-            careState(c, now) === "late"
-              ? "atrasado"
-              : `em ${formatDuration(minutesUntil(c.time, now))}`,
-          ),
-        )
+        .map((c) => toRow(c, dueLabel(c, now), toneOf(c)))
         .filter((row): row is Node => row !== null),
     }),
 
@@ -252,7 +254,7 @@ export function AttentionBoards(): HTMLElement {
       title: "Medicação",
 
       rows: medication
-        .map((c) => toRow(c, `em ${formatDuration(minutesUntil(c.time, now))}`))
+        .map((c) => toRow(c, dueLabel(c, now), toneOf(c)))
         .filter((row): row is Node => row !== null),
     }),
   );

@@ -8,6 +8,8 @@ import {
 } from "../store.js";
 import { shiftHourLabels } from "../utils/time.js";
 import { FILTERS, careState, progressOf } from "../utils/care.js";
+import type { FilterValue } from "../utils/care.js";
+export type { FilterValue }; // a lista por leito importa daqui
 
 import type { Care } from "../data/mock.js";
 
@@ -17,20 +19,6 @@ import { PageHeader } from "./pageHeader.js";
 // Tipos
 
 type ViewMode = "grade" | "lista";
-
-export type FilterValue = "all" | "pending" | "completed";
-
-interface ToolbarItem {
-  value: FilterValue;
-  label: string;
-  count?: number;
-}
-
-interface FilterDefinition {
-  value: FilterValue;
-  label: string;
-  match: (state: ReturnType<typeof careState>) => boolean;
-}
 
 // Progresso do plantão
 
@@ -124,13 +112,13 @@ function WardSelect(): HTMLElement {
 function Toolbar(cares: Care[], now: string, view: ViewMode): HTMLElement {
   const states = cares.map((care) => careState(care, now));
 
-  const items: ToolbarItem[] = (FILTERS as FilterDefinition[]).map(
-    ({ value, label, match }) => ({
-      value,
-      label,
-      count: states.filter(match).length,
-    }),
-  );
+  // Todos · No prazo · Atenção · Atrasados · Concluídos, com a contagem de cada um
+  const items = FILTERS.map(({ value, label, dot, match }) => ({
+    value,
+    label,
+    ...(dot ? { dot } : {}),
+    count: states.filter(match).length,
+  }));
 
   return h(
     "div",

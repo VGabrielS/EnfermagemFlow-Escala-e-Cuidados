@@ -1293,3 +1293,36 @@
   color: #d71600;
   font-size: 0.9rem;
 }
+
+/* Monitoramento: atenção nos painéis e no modal do cuidado */
+.board__time--warning,
+.countdown--warning .countdown__value {
+  color: var(--c-warning-text);
+}
+
+.countdown--warning {
+  background: var(--c-warning-bg);
+  border-color: var(--c-warning);
+}
+
+.state-legend .dot {
+  width: 12px;
+  height: 12px;
+}
+
+.state-legend .dot--late {
+  background: var(--c-danger);
+  border-color: var(--c-danger);
+}
+
+.state-legend__count {
+  font-weight: 700;
+}
+
+.state-legend__item--late .state-legend__count {
+  color: var(--c-danger);
+}
+
+.state-legend__item--warning .state-legend__count {
+  color: var(--c-warning-text);
+}

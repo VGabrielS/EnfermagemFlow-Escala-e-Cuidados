@@ -84,19 +84,26 @@ function CompletedNote(care: Care): HTMLDivElement {
 function Countdown(care: Care, now: string, state: CareStatus): HTMLDivElement {
   const minutes = minutesUntil(care.time, now);
 
-  const late = state === "late";
+  // Rótulo e cor de acordo com o estado (no prazo, atenção, atrasado)
+  const label =
+    state === "late"
+      ? "Atrasado há"
+      : minutes < 0
+        ? "Na tolerância · passou há"
+        : "Tempo para aplicação";
+
+  const tone =
+    state === "late"
+      ? " countdown--late"
+      : state === "warning"
+        ? " countdown--warning"
+        : "";
 
   return h(
     "div",
-    {
-      class: `countdown${late ? " countdown--late" : ""}`,
-    },
+    { class: `countdown${tone}` },
 
-    h(
-      "span",
-      { class: "countdown__label" },
-      late ? "Atrasado há" : "Tempo para aplicação",
-    ),
+    h("span", { class: "countdown__label" }, label),
 
     h("span", { class: "countdown__value" }, formatDuration(Math.abs(minutes))),
   ) as HTMLDivElement;

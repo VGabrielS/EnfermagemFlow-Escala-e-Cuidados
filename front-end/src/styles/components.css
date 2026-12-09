@@ -497,7 +497,7 @@ select.field__control:invalid {
 
 .nurse-form__row {
   display: grid;
-  grid-template-columns: 2fr 1fr;'
+  grid-template-columns: 2fr 1fr;
   gap: 1rem;
 }
 

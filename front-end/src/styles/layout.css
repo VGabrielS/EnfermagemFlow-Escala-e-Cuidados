@@ -214,7 +214,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: url("../imgs/enfermagemflow-fundo.svg") center /
+  background: url("/imgs/enfermagemflow-fundo.svg") center /
     min(70vh, 80%, 700px) no-repeat;
 
   opacity: 0.08;
@@ -229,14 +229,14 @@
   bottom: 24px;
   width: 100px;
   height: 100px;
-  background: url("../imgs/logo.svg") center / contain no-repeat;
+  background: url("/imgs/logo.svg") center / contain no-repeat;
   /* opacity: 0.6; */
   pointer-events: none;
   z-index: -1;
 }
 
 html[data-theme="dark"] .content::after {
-  background: url("../imgs/logo-fundo-escuro.svg") center / contain no-repeat;
+  background: url("/imgs/logo-fundo-escuro.svg") center / contain no-repeat;
 }
 
 html[data-theme="dark"] .btn--primary {

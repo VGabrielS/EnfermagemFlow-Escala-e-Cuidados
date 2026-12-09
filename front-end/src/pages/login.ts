@@ -79,7 +79,7 @@ export function LoginPage(): HTMLElement {
             { class: "signin__logo" },
             h("img", {
               class: "signin__img",
-              src: "./src/imgs/logo.jpg",
+              src: "/imgs/logo.jpg",
               alt: "",
             }),
           ),

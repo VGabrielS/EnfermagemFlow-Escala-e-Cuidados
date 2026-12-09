@@ -75,7 +75,7 @@ const navLink = ({ route, label }: NavItem, current: Route): HTMLElement =>
       href: `#/${route}`,
       "aria-current": route === current ? "page" : null,
     },
-    h("img", { src: `./src/imgs/${route}.svg` }),
+    h("img", { src: `/imgs/${route}.svg` }),
     label,
   ) as HTMLElement;
 
@@ -211,7 +211,7 @@ export function Sidebar(current: ProtectedRoute): HTMLElement {
         onClick: toggleTheme,
       },
       h("img", {
-        src: `${theme === "dark" ? "./src/imgs/sun.svg" : "./src/imgs/dark.svg"}`,
+        src: `${theme === "dark" ? "/imgs/sun.svg" : "/imgs/dark.svg"}`,
       }),
       theme === "dark" ? "Modo diurno" : "Modo noturno",
     ),
@@ -226,7 +226,7 @@ export function Sidebar(current: ProtectedRoute): HTMLElement {
         onClick: logout,
       },
       h("img", {
-        src: "./src/imgs/logout.svg",
+        src: "/imgs/logout.svg",
       }),
       "Sair",
     ),

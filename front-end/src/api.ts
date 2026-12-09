@@ -1,5 +1,6 @@
-// Chamadas à API. O endereço fica fixo por enquanto; antes de publicar, vira variável de ambiente.
-const API_URL = "http://localhost:3333";
+// Chamadas à API. O endereço vem do .env do front (VITE_API_URL); sem ele, usa o back-end local.
+const API_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:3333").replace(/\/+$/, "");
+
 const TOKEN_KEY = "ef:token";
 
 export class ApiError extends Error {

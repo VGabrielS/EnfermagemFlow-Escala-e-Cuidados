@@ -53,6 +53,7 @@ interface AppState {
   reports: ShiftReport[];
   teamPage: number;
   patientsPage: number;
+  reportsPage: number;
 }
 
 type NewCare = Omit<
@@ -106,6 +107,7 @@ const state: AppState = {
 
   teamPage: 1,
   patientsPage: 1,
+  reportsPage: 1,
 };
 
 document.documentElement.dataset.theme = state.theme;
@@ -310,6 +312,7 @@ export function logout(): void {
   state.page = 1;
   state.teamPage = 1;
   state.patientsPage = 1;
+  state.reportsPage = 1;
   alasRef = [];
   state.ward = null;
   state.shiftClosed = false;
@@ -351,6 +354,12 @@ export function setWard(ward: string | null): void {
 // Paginação da tela Pacientes
 export function setPatientsPage(page: number): void {
   state.patientsPage = Math.max(1, Math.floor(page));
+  emit();
+}
+
+// Paginação da tela Relatórios
+export function setReportsPage(page: number): void {
+  state.reportsPage = Math.max(1, Math.floor(page));
   emit();
 }
 

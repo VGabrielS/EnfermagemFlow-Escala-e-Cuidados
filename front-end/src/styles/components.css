@@ -679,3 +679,25 @@ select.field__control:invalid {
   font-weight: 500;
   font-style: italic;
 }
+
+/* Paginação da grade e da lista de leitos */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0 24px;
+}
+
+.pagination__info {
+  font-size: 13px;
+  color: var(--c-muted);
+  text-align: center;
+}
+
+/* Campo só de leitura (ex.: paciente preenchido pelo leito) */
+.field__control[readonly] {
+  color: var(--c-muted);
+  background: var(--c-segment);
+  cursor: default;
+}

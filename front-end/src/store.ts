@@ -36,6 +36,8 @@ type Filter = "all" | "pending" | "completed";
 interface AppState {
   now: string;
   filter: Filter;
+  page: number;
+  ward: string | null;
   user: AppUser | null;
   theme: Theme;
   shift: Shift;
@@ -47,17 +49,18 @@ interface AppState {
   history: HistoryEntry[];
   shiftClosed: boolean;
   reports: ShiftReport[];
-  users: AppUser[];
+  teamPage: number;
 }
 
-type NewCare = Omit<Care, "id" | "done" | "stepOneDone">;
-
+type NewCare = Omit<
+  Care,
+  "id" | "done" | "stepOneDone" | "completedAt" | "completedBy"
+>;
 // Configurações
 
 const KEYS = {
   user: "ef:user",
   theme: "ef:theme",
-  users: "ef:users",
 };
 
 const listeners = new Set<() => void>();
@@ -80,6 +83,8 @@ setShiftStartHour(shiftInicial.startHour);
 const state: AppState = {
   now: hhmm(new Date()),
   filter: "all",
+  page: 1,
+  ward: null,
   user: safe(() => {
     const stored = sessionStorage.getItem(KEYS.user);
     const user = stored ? (JSON.parse(stored) as AppUser) : null;
@@ -96,8 +101,7 @@ const state: AppState = {
   shiftClosed: false,
   reports: [],
 
-    users:
-    safe(() => JSON.parse(localStorage.getItem(KEYS.users) ?? "null")) ?? [],
+  teamPage: 1,
 };
 
 document.documentElement.dataset.theme = state.theme;
@@ -127,6 +131,8 @@ function aplicarPlantao(shift: Shift): void {
   setShiftStartHour(shift.startHour);
 }
 
+let alasRef: Ref[] = [];
+
 async function carregarDados(): Promise<void> {
   // Rodada 1: tudo o que não depende do plantão
   const [alas, enfermeiros, pacientes, plantao] = await Promise.all([
@@ -140,6 +146,7 @@ async function carregarDados(): Promise<void> {
       throw erro;
     }),
   ]);
+  alasRef = alas.dados;
 
   state.wards = alas.dados.map((ala) => ala.nome);
   state.staff = enfermeiros.dados;
@@ -278,6 +285,18 @@ export const getVisibleCares = (): Care[] => {
   return state.cares.filter((care) => ids.has(care.patientId));
 };
 
+// Tela inicial (grade, lista, progresso e painéis): os visíveis, só da ala escolhida
+export const getScopedPatients = (): Patient[] =>
+  state.ward
+    ? getVisiblePatients().filter((patient) => patient.ward === state.ward)
+    : getVisiblePatients();
+
+export const getScopedCares = (): Care[] => {
+  const ids = new Set(getScopedPatients().map((patient) => patient.id));
+
+  return state.cares.filter((care) => ids.has(care.patientId));
+};
+
 export function logout(): void {
   state.user = null;
   state.notice = null;
@@ -290,6 +309,10 @@ export function logout(): void {
   state.reports = [];
   relatoriosCarregados = false;
   state.filter = "all";
+  state.page = 1;
+  state.teamPage = 1;
+  alasRef = [];
+  state.ward = null;
   state.shiftClosed = false;
   setToken(null);
 
@@ -314,6 +337,20 @@ export function toggleTheme(): void {
 
 export function setFilter(filter: Filter): void {
   state.filter = filter;
+  state.page = 1; // outro filtro, outra lista: volta para a primeira página
+  emit();
+}
+
+// Filtro de ala da tela inicial (null = todas as alas)
+export function setWard(ward: string | null): void {
+  state.ward = ward || null;
+  state.page = 1; // outra ala, outra lista: volta para a primeira página
+  emit();
+}
+
+// Paginação da grade e da lista de leitos
+export function setPage(page: number): void {
+  state.page = Math.max(1, Math.floor(page));
   emit();
 }
 
@@ -488,40 +525,71 @@ export function isShiftClosed(): boolean {
 
 // Equipe (somente a chefe)
 
-function saveTeam(): void {
-  safe(() => localStorage.setItem(KEYS.users, JSON.stringify(state.users)));
+export function setTeamPage(page: number): void {
+  state.teamPage = Math.max(1, Math.floor(page));
+  emit();
 }
 
-export function addNurse(
-  data: Pick<AppUser, "name" | "coren" | "uf" | "email" | "ward">,
-): boolean {
-  if (!isChief() || state.users.some((u) => u.coren === data.coren)) {
-    return false;
+export interface NewNurse {
+  name: string;
+  coren: string;
+  uf: string;
+  email: string;
+  ward: string; // nome da ala
+}
+
+export type NewNurseResult =
+  | { ok: true; name: string; coren: string; password: string }
+  | { ok: false; error: string };
+
+// Cadastra na API. A senha provisória só vem nesta resposta: quem chama mostra na tela.
+export async function createNurse(data: NewNurse): Promise<NewNurseResult> {
+  if (!isChief()) return { ok: false, error: "Só a chefe pode cadastrar." };
+
+  const ala = alasRef.find((a) => a.nome === data.ward);
+  if (!ala) return { ok: false, error: "Escolha a ala de lotação." };
+
+  try {
+    const criado = await api<{
+      nome: string;
+      coren: string;
+      senha_provisoria: string;
+    }>("/enfermeiros", {
+      method: "POST",
+      body: {
+        nome: data.name,
+        coren: data.coren,
+        uf: data.uf,
+        email: data.email,
+        ala_id: ala.id,
+      },
+    });
+    await recarregar();
+    return {
+      ok: true,
+      name: criado.nome,
+      coren: criado.coren,
+      password: criado.senha_provisoria,
+    };
+  } catch (erro) {
+    if (erro instanceof ApiError && erro.status === 401) {
+      logout();
+      return { ok: false, error: "Sessão expirada. Entre de novo." };
+    }
+    return {
+      ok: false,
+      error:
+        erro instanceof ApiError
+          ? erro.message
+          : "Erro de conexão. Tente novamente.",
+    };
   }
-
-  state.users.push({
-    ...data,
-    role: "Enfermeira designada",
-    profile: "enfermeiro",
-  });
-
-  saveTeam();
-  emit();
-  return true;
 }
 
-export function removeNurse(coren: string): void {
-  const nurse = state.users.find((u) => u.coren === coren);
-
-  if (!isChief() || nurse?.profile !== "enfermeiro") return;
-
-  state.users = state.users.filter((u) => u.coren !== coren);
-  state.patients.forEach((p) => {
-    if (p.nurse === nurse.name) p.nurse = "";
-  });
-
-  saveTeam();
-  emit();
+// "Exclui" na API (desativa: perde o acesso e os leitos dele ficam sem enfermeiro)
+export function removeNurse(id: string): Promise<boolean> {
+  if (!isChief()) return Promise.resolve(false);
+  return executar(() => api(`/enfermeiros/${id}`, { method: "DELETE" }));
 }
 
 // Troca o enfermeiro responsável por um paciente (só a chefe)

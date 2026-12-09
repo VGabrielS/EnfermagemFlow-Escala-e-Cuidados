@@ -53,6 +53,8 @@ export interface Care {
   done: boolean;
   stepOneDone: boolean;
   priority: "normal" | "high";
+  completedAt: string | null; 
+  completedBy: string | null;
 }
 
 // Histórico

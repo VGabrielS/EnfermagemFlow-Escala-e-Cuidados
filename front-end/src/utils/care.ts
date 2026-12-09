@@ -44,6 +44,33 @@ export const FILTERS: readonly Filter[] = [
   { value: "done", label: "Concluídos", match: (state) => state === "done" },
 ];
 
+// Com um filtro escolhido (Pendentes, Atrasados, Concluídos), só ficam os leitos
+// que têm pelo menos um cuidado nesse estado. "Todos" mostra todos os leitos.
+export function patientsMatchingFilter<P extends { id: string }>(
+  patients: readonly P[],
+  cares: readonly Care[],
+  now: string,
+  filter: string,
+): P[] {
+  const selected = FILTERS.find((item) => item.value === filter);
+  if (!selected || selected.value === "all") return [...patients];
+
+  return patients.filter((patient) =>
+    cares.some(
+      (care) =>
+        care.patientId === patient.id && selected.match(careState(care, now)),
+    ),
+  );
+}
+
+// Mensagem para quando nenhum leito tem cuidado no filtro escolhido
+export function emptyFilterMessage(filter: string): string {
+  const label = FILTERS.find((item) => item.value === filter)?.label;
+  return label
+    ? `Nenhum leito com cuidados ${label.toLowerCase()}.`
+    : "Nenhum leito para mostrar.";
+}
+
 export const byTime = (a: Care, b: Care): number =>
   shiftOffset(a.time) - shiftOffset(b.time);
 

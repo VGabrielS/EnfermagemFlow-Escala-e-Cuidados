@@ -1,5 +1,11 @@
 import { h } from "../utils/dom.js";
-import { getState, getVisibleCares, isChief, setFilter } from "../store.js";
+import {
+  getScopedCares,
+  getState,
+  isChief,
+  setFilter,
+  setWard,
+} from "../store.js";
 import { shiftHourLabels } from "../utils/time.js";
 import { FILTERS, careState, progressOf } from "../utils/care.js";
 
@@ -86,6 +92,33 @@ function ShiftProgress(cares: Care[], now: string): HTMLElement {
   ) as HTMLElement;
 }
 
+// Seleção de ala
+
+function WardSelect(): HTMLElement {
+  const { wards, ward } = getState();
+
+  return h(
+    "label",
+    { class: "ward-select" },
+
+    h("span", { class: "ward-select__label" }, "Ala"),
+
+    h(
+      "select",
+      {
+        class: "ward-select__control",
+        "aria-label": "Filtrar por ala",
+        onChange: (event: Event) =>
+          setWard((event.target as HTMLSelectElement).value),
+      },
+      h("option", { value: "", selected: !ward }, "Todas as alas"),
+      wards.map((name) =>
+        h("option", { value: name, selected: name === ward }, name),
+      ),
+    ),
+  ) as HTMLElement;
+}
+
 // Barra de ferramentas
 
 function Toolbar(cares: Care[], now: string, view: ViewMode): HTMLElement {
@@ -112,6 +145,10 @@ function Toolbar(cares: Care[], now: string, view: ViewMode): HTMLElement {
       onChange: (value: FilterValue) => setFilter(value),
     }),
 
+    // Filtro de ala (só a chefe, que vê todas as alas)
+
+    isChief() && WardSelect(),
+
     // Modo de visualização
 
     Segmented({
@@ -133,12 +170,12 @@ function Toolbar(cares: Care[], now: string, view: ViewMode): HTMLElement {
 // Visão geral do plantão
 
 export function ShiftOverview(view: ViewMode): Node[] {
-  const { now, shift } = getState();
-  const cares = getVisibleCares();
+  const { now, shift, ward } = getState();
+  const cares = getScopedCares();
 
   return [
     PageHeader(
-      isChief() ? "Todas as alas" : "Meus leitos",
+      isChief() ? (ward ?? "Todas as alas") : "Meus leitos",
       `${shift.name}, ${shift.window} · ${shift.date}`,
     ),
 

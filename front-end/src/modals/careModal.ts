@@ -55,6 +55,30 @@ function Step({
   ) as HTMLDivElement;
 }
 
+// Faixa "Tarefa concluída", com a hora e quem concluiu
+
+function CompletedNote(care: Care): HTMLDivElement {
+  const detalhes = [
+    care.completedAt ? `às ${care.completedAt}` : null,
+    care.completedBy ? `por ${care.completedBy}` : null,
+  ].filter(Boolean);
+
+  return h(
+    "div",
+    { class: "care-done", role: "status" },
+
+    h("span", { class: "care-done__icon", "aria-hidden": "true" }, "✓"),
+
+    h(
+      "div",
+      {},
+      h("p", { class: "care-done__title" }, "Tarefa concluída"),
+      detalhes.length > 0 &&
+        h("p", { class: "care-done__meta" }, detalhes.join(" · ")),
+    ),
+  ) as HTMLDivElement;
+}
+
 // Contagem regressiva
 
 function Countdown(care: Care, now: string, state: CareStatus): HTMLDivElement {
@@ -201,6 +225,11 @@ export function openCareModal(careId: string): void {
                   })
                 : null,
           }),
+
+
+          // Confirmação: aparece depois de "Concluir cuidado"
+
+          ...(done ? [CompletedNote(care)] : []),
 
           // Atalho para ficha do paciente
 

@@ -187,6 +187,31 @@
   gap: 12px;
 }
 
+/* Filtro de ala (tela inicial da chefe) */
+.ward-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto; /* fica junto de Grade/Lista, à direita */
+}
+
+.ward-select__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-muted);
+}
+
+.ward-select__control {
+  min-width: 220px;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--c-text);
+  background: var(--c-surface);
+  border: 1px solid var(--c-input-border);
+  border-radius: var(--radius-m);
+}
+
 /* Schedule grid */
 .schedule {
   overflow-x: auto;
@@ -324,6 +349,45 @@
 
 .board__count {
   font-weight: 600;
+}
+
+/* Rodapé de páginas de cada painel */
+.board__pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--c-divider);
+}
+
+.board__pager-info {
+  font-size: 12px;
+  color: var(--c-muted);
+}
+
+.board__pager-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--c-text);
+  background: transparent;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+
+.board__pager-btn:hover:not(:disabled) {
+  border-color: var(--c-primary);
+  color: var(--c-primary);
+}
+
+.board__pager-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .board__empty {
@@ -672,6 +736,41 @@
 
 .step__action {
   padding-top: 8px;
+}
+
+/* Faixa "Tarefa concluída" (abaixo de "Aplicar no paciente") */
+.care-done {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 12px 14px;
+  background: var(--c-success-bg);
+  border: 1px solid var(--c-success-border);
+  border-radius: var(--radius-m);
+}
+
+.care-done__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  font-size: 14px;
+  color: #fff;
+  background: var(--c-success-solid);
+  border-radius: 50%;
+}
+
+.care-done__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-success-text);
+}
+
+.care-done__meta {
+  font-size: 13px;
+  color: var(--c-success-text);
 }
 
 /* Modals: patient sheet + history */
@@ -1162,4 +1261,35 @@
   .signin__card {
     padding: 1.5rem 1.25rem;
   }
+}
+
+.team__empty {
+  padding: 1.5rem;
+  text-align: center;
+  opacity: 0.7;
+}
+
+/* Senha provisória depois de cadastrar enfermeiro */
+.nurse-created {
+  display: grid;
+  gap: 1rem;
+}
+.nurse-created__password {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px dashed #8888;
+  border-radius: 8px;
+}
+.nurse-created__code {
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  user-select: all;
+}
+.nurse-created__warning {
+  color: #d71600;
+  font-size: 0.9rem;
 }

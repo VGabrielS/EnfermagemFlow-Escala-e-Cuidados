@@ -1,12 +1,7 @@
 import { h, plural } from "../utils/dom.js";
-import { getState, isChief } from "../store.js";
-import {
-  allReports,
-  formatDate,
-  reportsOf,
-  ShiftReport,
-  summarize,
-} from "../utils/report.js";
+import { getState, isChief, loadReports, reportsLoaded } from "../store.js";
+import { formatDate, summarize } from "../utils/report.js";
+import type { ShiftReport } from "../utils/report.js";
 
 import { openSavedReportModal } from "../modals/shiftReportModal.js";
 import { PageHeader } from "../components/pageHeader.js";
@@ -26,16 +21,18 @@ function ReportCard(report: ShiftReport) {
     h(
       "span",
       {},
-      `${report.shiftName} · encerrado às ${report.closedAt}${report.example ? " · exemplo" : ""}`,
+      `${report.shiftName} · encerrado às ${report.closedAt}`,
     ),
     h("span", {}, `${done} de ${total} concluídos · ${late} atrasados`),
   );
 }
 
 export const ReportsPage = (): Node[] => {
-  const reports = isChief()
-    ? allReports()
-    : reportsOf(getState().user?.name ?? "");
+  // busca no servidor na primeira visita; ao chegar, a página se redesenha
+  if (!reportsLoaded()) void loadReports();
+
+  // o servidor já filtra: enfermeiro recebe os dele, chefe recebe os de todos
+  const reports = getState().reports;
 
   return [
     PageHeader(
@@ -43,10 +40,18 @@ export const ReportsPage = (): Node[] => {
       `${plural(reports.length, " relatório", ` relatórios`)}`,
     ),
 
-    h("p", {}, "Plantões encerrados, somente para consulta."),
+    h(
+      "p",
+      {},
+      isChief()
+        ? "Plantões encerrados de toda a equipe, somente para consulta."
+        : "Seus plantões encerrados, somente para consulta.",
+    ),
 
-    reports.length
-      ? h("div", { class: "history-list" }, ...reports.map(ReportCard))
-      : h("p", { class: "report-empty" }, "Nenhum relatório registrado."),
+    !reportsLoaded()
+      ? h("p", { class: "report-empty" }, "Carregando relatórios…")
+      : reports.length
+        ? h("div", { class: "history-list" }, ...reports.map(ReportCard))
+        : h("p", { class: "report-empty" }, "Nenhum relatório registrado."),
   ] as Node[];
 };

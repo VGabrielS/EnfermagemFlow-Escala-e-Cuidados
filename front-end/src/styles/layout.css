@@ -168,6 +168,21 @@
   font-weight: 700;
 }
 
+/* "Todas as alas": abre e recolhe a lista de alas */
+.nav-item__chevron {
+  margin-left: auto;
+  font-size: 12px;
+  transition: transform 0.15s ease;
+}
+
+.nav-item--toggle[aria-expanded="false"] .nav-item__chevron {
+  transform: rotate(-90deg);
+}
+
+.nav-group.is-collapsed {
+  display: none;
+}
+
 .nav-title {
   padding: 18px 12px 6px;
   font-size: 11px;

@@ -1,7 +1,12 @@
 import { h } from "../utils/dom.js";
-import { getState, closeShift, isChief } from "../store.js";
-import { buildReport, formatDate, reportsOf } from "../utils/report.js";
-import { SHIFT } from "../data/mock.js";
+import {
+  closeShift,
+  getState,
+  isChief,
+  loadReports,
+  reportsLoaded,
+} from "../store.js";
+import { buildReport, formatDate, shiftDate } from "../utils/report.js";
 
 import type { ShiftReport } from "../utils/report.js";
 
@@ -12,16 +17,21 @@ import { closeModal, openModal } from "./modal.js";
 // Relatório do plantão atual
 
 export function openShiftReportModal(): void {
+  // plantão já encerrado: busca o relatório gravado (o modal se redesenha ao chegar)
+  if (getState().shiftClosed && !reportsLoaded()) void loadReports();
   openModal({
     size: "md",
 
     render: () => {
       const state = getState();
 
-      // Depois de encerrado, mostra o que foi registrado
+      // Depois de encerrado, mostra o relatório gravado no servidor
       const saved = state.shiftClosed
-        ? reportsOf(state.user?.name ?? "").find(
-            (r) => r.date === SHIFT.dateIso,
+        ? state.reports.find(
+            (r) =>
+              r.date === shiftDate(state.shift) &&
+              r.shiftName === state.shift.name &&
+              r.userName === state.user?.name,
           )
         : undefined;
 
@@ -44,12 +54,15 @@ export function openShiftReportModal(): void {
               : Button({
                   label: "✓ Encerrar plantão",
                   variant: "primary",
-                  onClick: () => {
+                  onClick: async (event: Event) => {
                     if (isChief()) {
                       openCloseShiftConfirmModal();
-                    } else {
-                      closeShift();
+                      return;
                     }
+
+                    const botao = event.currentTarget as HTMLButtonElement;
+                    botao.disabled = true;
+                    if (!(await closeShift())) botao.disabled = false;
                   },
                 }),
           ),
@@ -96,7 +109,7 @@ function openCloseShiftConfirmModal(): void {
         h(
           "p",
           {},
-          "O plantão de toda a equipe será encerrado. Ninguém poderá registrar ou concluir cuidados depois disso.",
+          "O seu plantão será encerrado. Depois disso você não poderá registrar nem concluir cuidados neste plantão. Cada enfermeiro encerra o próprio plantão.",
         ),
 
         h(
@@ -115,10 +128,17 @@ function openCloseShiftConfirmModal(): void {
           Button({
             label: "✓ Encerrar",
             variant: "primary",
-            onClick: () => {
-              closeShift();
+            onClick: async (event: Event) => {
+              const botao = event.currentTarget as HTMLButtonElement;
+              botao.disabled = true;
+
+              if (!(await closeShift())) {
+                botao.disabled = false; // deu erro: continua na confirmação
+                return;
+              }
+
               closeModal();
-              openShiftReportModal(); // mostra o relatório salvo
+              openShiftReportModal(); // mostra o relatório já encerrado
             },
           }),
         ),

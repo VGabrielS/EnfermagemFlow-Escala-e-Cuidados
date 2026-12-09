@@ -1,5 +1,3 @@
-import { USERS } from "./data/mock.js";
-import { buildReport, saveReport } from "./utils/report.js";
 import { api, ApiError, getToken, setToken } from "./api.js";
 import { setShiftStartHour } from "./utils/time.js";
 import {
@@ -12,11 +10,14 @@ import {
   toCare,
   toHistory,
   toPatient,
+  toReport,
 } from "./mappers.js";
 
 import type {
   PacienteAPI,
   PlantaoAPI,
+  EnfermeiroAPI,
+  RelatorioAPI,
   Ref,
   RegistroAPI,
   Shift,
@@ -26,38 +27,42 @@ import type {
 import type { Patient, Care, HistoryEntry } from "./data/mock.js";
 
 import type { AppUser } from "./types/user.js";
+import type { ShiftReport } from "./utils/report.js";
+import type { FilterValue } from "./utils/care.js";
+
 // Tipos
 
 type Theme = "light" | "dark";
-type Filter = "all" | "pending" | "completed";
+type Filter = FilterValue;
 
 interface AppState {
   now: string;
   filter: Filter;
+  page: number;
+  ward: string | null;
   user: AppUser | null;
   theme: Theme;
   shift: Shift;
   notice: string | null;
   wards: string[];
-  staff: Ref[];
+  staff: EnfermeiroAPI[];
   patients: Patient[];
   cares: Care[];
   history: HistoryEntry[];
-  closedBy: string[];
-  readonly shiftClosed: boolean;
-  users: AppUser[];
+  shiftClosed: boolean;
+  reports: ShiftReport[];
+  teamPage: number;
 }
 
-type NewCare = Omit<Care, "id" | "done" | "stepOneDone">;
-
+type NewCare = Omit<
+  Care,
+  "id" | "done" | "stepOneDone" | "completedAt" | "completedBy"
+>;
 // Configurações
 
 const KEYS = {
   user: "ef:user",
   theme: "ef:theme",
-  closedBy: "ef:closed-by",
-  users: "ef:users",
-  nurses: "ef:nurses",
 };
 
 const listeners = new Set<() => void>();
@@ -80,6 +85,8 @@ setShiftStartHour(shiftInicial.startHour);
 const state: AppState = {
   now: hhmm(new Date()),
   filter: "all",
+  page: 1,
+  ward: null,
   user: safe(() => {
     const stored = sessionStorage.getItem(KEYS.user);
     const user = stored ? (JSON.parse(stored) as AppUser) : null;
@@ -93,21 +100,10 @@ const state: AppState = {
   patients: [],
   cares: [],
   history: [],
-  closedBy:
-    safe(() => JSON.parse(localStorage.getItem(KEYS.closedBy) ?? "[]")) ?? [],
+  shiftClosed: false,
+  reports: [],
 
-  // fechado se o próprio usuário ou a chefe encerrou
-  get shiftClosed(): boolean {
-    return (
-      this.closedBy.includes(this.user?.coren ?? "") ||
-      this.users.some(
-        (u) => u.profile === "chefe" && this.closedBy.includes(u.coren),
-      )
-    );
-  },
-  users:
-    safe(() => JSON.parse(localStorage.getItem(KEYS.users) ?? "null")) ??
-    structuredClone(USERS),
+  teamPage: 1,
 };
 
 document.documentElement.dataset.theme = state.theme;
@@ -137,11 +133,13 @@ function aplicarPlantao(shift: Shift): void {
   setShiftStartHour(shift.startHour);
 }
 
+let alasRef: Ref[] = [];
+
 async function carregarDados(): Promise<void> {
   // Rodada 1: tudo o que não depende do plantão
   const [alas, enfermeiros, pacientes, plantao] = await Promise.all([
     api<{ dados: Ref[] }>("/alas"),
-    api<{ dados: Ref[] }>("/enfermeiros"),
+    api<{ dados: EnfermeiroAPI[] }>("/enfermeiros"),
     api<{ dados: PacienteAPI[] }>("/pacientes"),
     api<PlantaoAPI>("/plantao/atual").catch((erro: unknown) => {
       // Entrou sem escala neste plantão: não é erro, só não há cuidados para mostrar.
@@ -150,60 +148,70 @@ async function carregarDados(): Promise<void> {
       throw erro;
     }),
   ]);
+  alasRef = alas.dados;
 
   state.wards = alas.dados.map((ala) => ala.nome);
   state.staff = enfermeiros.dados;
   state.patients = pacientes.dados.map(toPatient);
 
-  // recupera as trocas de enfermeiro salvas
-  const savedNurses: Record<string, string> =
-    safe(() => JSON.parse(localStorage.getItem(KEYS.nurses) ?? "{}")) ?? {};
-
-  state.patients.forEach((patient) => {
-    patient.nurse = savedNurses[patient.id] ?? patient.nurse;
-  });
-
   if (plantao) {
     aplicarPlantao(shiftFromPlantao(plantao));
-    state.notice = null;
+    state.shiftClosed = plantao.encerrado_em !== null;
+    state.notice = state.shiftClosed ? "plantão encerrado" : null;
   } else {
     aplicarPlantao(shiftFromClock(new Date()));
+    state.shiftClosed = false;
     state.notice = "você não está escalado neste plantão";
   }
 
-  // Rodada 2: cuidados do plantão e histórico de cada paciente
+  // Rodada 2: cuidados do plantão (o histórico é buscado ao abrir a ficha)
   const idsDosPacientes = new Set(state.patients.map((p) => p.id));
 
-  const [tarefas, historicos] = await Promise.all([
-    plantao
-      ? api<{ dados: TarefaAPI[] }>(
-          `/tarefas?data=${plantao.data}&turno=${plantao.turno}`,
-        )
-      : Promise.resolve({ dados: [] as TarefaAPI[] }),
-    Promise.all(
-      state.patients.map((paciente) =>
-        api<{ dados: RegistroAPI[] }>(
-          `/pacientes/${paciente.id}/registros`,
-        ).then((r) =>
-          r.dados.map((registro) =>
-            toHistory(registro, paciente.id, state.shift),
-          ),
-        ),
-      ),
-    ),
-  ]);
+  const tarefas = plantao
+    ? await api<{ dados: TarefaAPI[] }>(
+        `/tarefas?data=${plantao.data}&turno=${plantao.turno}`,
+      )
+    : { dados: [] as TarefaAPI[] };
 
   state.cares = tarefas.dados
     .filter(
       (t) => t.status !== "cancelada" && idsDosPacientes.has(t.paciente.id),
     )
     .map(toCare);
-
-  state.history = historicos.flat();
 }
+
+// Histórico sob demanda: um paciente por vez, ao abrir a ficha
+const historicosCarregados = new Set<string>();
+
+export const historyLoaded = (patientId: string): boolean =>
+  historicosCarregados.has(patientId);
+
+export async function loadHistory(patientId: string): Promise<void> {
+  try {
+    const r = await api<{ dados: RegistroAPI[] }>(
+      `/pacientes/${patientId}/registros`,
+    );
+
+    state.history = [
+      ...state.history.filter((entry) => entry.patientId !== patientId),
+      ...r.dados.map((registro) => toHistory(registro, patientId, state.shift)),
+    ];
+    historicosCarregados.add(patientId);
+  } catch (erro) {
+    if (erro instanceof ApiError && erro.status === 401) {
+      logout();
+      return;
+    }
+    console.error(erro);
+  }
+
+  emit();
+}
+let carregando = 0;
 
 // Carrega e trata os erros: sessão vencida volta ao login; outros viram aviso na tela.
 async function recarregar(): Promise<void> {
+  carregando++;
   try {
     await carregarDados();
   } catch (erro) {
@@ -214,6 +222,8 @@ async function recarregar(): Promise<void> {
     console.error(erro);
     state.notice =
       erro instanceof ApiError ? erro.message : "erro ao carregar os dados";
+  } finally {
+    carregando--;
   }
 
   emit();
@@ -277,6 +287,18 @@ export const getVisibleCares = (): Care[] => {
   return state.cares.filter((care) => ids.has(care.patientId));
 };
 
+// Tela inicial (grade, lista, progresso e painéis): os visíveis, só da ala escolhida
+export const getScopedPatients = (): Patient[] =>
+  state.ward
+    ? getVisiblePatients().filter((patient) => patient.ward === state.ward)
+    : getVisiblePatients();
+
+export const getScopedCares = (): Care[] => {
+  const ids = new Set(getScopedPatients().map((patient) => patient.id));
+
+  return state.cares.filter((care) => ids.has(care.patientId));
+};
+
 export function logout(): void {
   state.user = null;
   state.notice = null;
@@ -285,7 +307,15 @@ export function logout(): void {
   state.patients = [];
   state.cares = [];
   state.history = [];
+  historicosCarregados.clear();
+  state.reports = [];
+  relatoriosCarregados = false;
   state.filter = "all";
+  state.page = 1;
+  state.teamPage = 1;
+  alasRef = [];
+  state.ward = null;
+  state.shiftClosed = false;
   setToken(null);
 
   safe(() => sessionStorage.removeItem(KEYS.user));
@@ -309,6 +339,20 @@ export function toggleTheme(): void {
 
 export function setFilter(filter: Filter): void {
   state.filter = filter;
+  state.page = 1; // outro filtro, outra lista: volta para a primeira página
+  emit();
+}
+
+// Filtro de ala da tela inicial (null = todas as alas)
+export function setWard(ward: string | null): void {
+  state.ward = ward || null;
+  state.page = 1; // outra ala, outra lista: volta para a primeira página
+  emit();
+}
+
+// Paginação da grade e da lista de leitos
+export function setPage(page: number): void {
+  state.page = Math.max(1, Math.floor(page));
   emit();
 }
 
@@ -351,12 +395,18 @@ export function confirmMaterial(careId: string): Promise<boolean> {
   );
 }
 
-export function completeCare(careId: string): Promise<boolean> {
-  if (state.shiftClosed) return Promise.resolve(false);
+export async function completeCare(careId: string): Promise<boolean> {
+  if (state.shiftClosed) return false;
 
-  return executar(() =>
+  const patientId = state.cares.find((c) => c.id === careId)?.patientId;
+
+  const ok = await executar(() =>
     api(`/tarefas/${careId}/concluir`, { method: "PATCH" }),
   );
+
+  // concluir gera um registro "Cuidado concluído" no histórico do paciente
+  if (ok && patientId && historyLoaded(patientId)) await loadHistory(patientId);
+  return ok;
 }
 
 export function addCare(data: NewCare): Promise<boolean> {
@@ -382,19 +432,21 @@ export function addCare(data: NewCare): Promise<boolean> {
 }
 
 // Histórico
-
-export function addHistory(
+export async function addHistory(
   patientId: string,
   { type, text }: Pick<HistoryEntry, "type" | "text">,
 ): Promise<boolean> {
-  if (state.shiftClosed || !state.user) return Promise.resolve(false);
+  if (state.shiftClosed || !state.user) return false;
 
-  return executar(() =>
+  const ok = await executar(() =>
     api(`/pacientes/${patientId}/registros`, {
       method: "POST",
       body: { tipo: recordTypeToApi(type), texto: text },
     }),
   );
+
+  if (ok) await loadHistory(patientId);
+  return ok;
 }
 
 // Sessão e relógio
@@ -407,43 +459,63 @@ function atualizarRelogio(): void {
 
   state.now = agora;
 
+  // Tela de login: só troca a hora, sem redesenhar (não apaga coren e senha)
+  if (!state.user) {
+    const hora = document.querySelector(".login__time");
+    if (hora) hora.textContent = agora;
+    return;
+  }
+
   // Modais redesenham a cada emit; não apagar o que a pessoa está digitando.
   if (document.querySelector(".overlay")) return;
 
   emit();
 }
 
-// Encerra o plantão
+// Encerra o plantão (só o do usuário logado). O servidor grava o relatório na hora.
 
-export function closeShift(): void {
-  if (state.shiftClosed || !state.user) return;
+let encerrando = false;
 
-  // a chefe também registra o relatório de quem ainda não encerrou
-  const closing = isChief()
-    ? [
-        state.user,
-        ...state.users.filter(
-          (u) =>
-            u.profile === "enfermeiro" && !state.closedBy.includes(u.coren),
-        ),
-      ]
-    : [state.user];
+export async function closeShift(): Promise<boolean> {
+  if (state.shiftClosed || !state.user || encerrando) return false;
 
-  closing.forEach((user) => {
-    saveReport(
-      buildReport({
-        cares: state.cares,
-        patients: state.patients,
-        now: state.now,
-        user,
-      }),
-    );
-    state.closedBy.push(user.coren);
-  });
-
-  safe(() =>
-    localStorage.setItem(KEYS.closedBy, JSON.stringify(state.closedBy)),
+  encerrando = true; // evita dois cliques seguidos (o segundo daria 409)
+  const ok = await executar(() =>
+    api("/plantao/encerrar", { method: "PATCH" }),
   );
+  encerrando = false;
+
+  if (ok) await loadReports(); // traz o relatório que acabou de ser gravado
+  return ok;
+}
+
+// Relatórios de turno (gravados no servidor; enfermeiro vê os dele, chefe vê todos)
+
+let relatoriosCarregados = false;
+let buscandoRelatorios = false;
+
+export const reportsLoaded = (): boolean => relatoriosCarregados;
+
+export async function loadReports(): Promise<void> {
+  if (buscandoRelatorios || !state.user) return;
+  buscandoRelatorios = true;
+
+  try {
+    const r = await api<{ dados: RelatorioAPI[] }>("/relatorios");
+    state.reports = r.dados.map(toReport);
+  } catch (erro) {
+    if (erro instanceof ApiError && erro.status === 401) {
+      buscandoRelatorios = false;
+      logout();
+      return;
+    }
+    console.error(erro);
+    state.notice = "erro ao carregar os relatórios";
+  } finally {
+    buscandoRelatorios = false;
+  }
+
+  relatoriosCarregados = true; // mesmo com erro: evita tentar de novo a cada redesenho
   emit();
 }
 
@@ -455,63 +527,152 @@ export function isShiftClosed(): boolean {
 
 // Equipe (somente a chefe)
 
-function saveTeam(): void {
-  safe(() => {
-    localStorage.setItem(KEYS.users, JSON.stringify(state.users));
-    localStorage.setItem(
-      KEYS.nurses,
-      JSON.stringify(
-        Object.fromEntries(state.patients.map((p) => [p.id, p.nurse])),
-      ),
-    );
-  });
+export function setTeamPage(page: number): void {
+  state.teamPage = Math.max(1, Math.floor(page));
+  emit();
 }
 
-export function addNurse(
-  data: Pick<AppUser, "name" | "coren" | "uf" | "email" | "ward">,
-): boolean {
-  if (!isChief() || state.users.some((u) => u.coren === data.coren)) {
-    return false;
+export interface NewNurse {
+  name: string;
+  coren: string;
+  uf: string;
+  email: string;
+  ward: string; // nome da ala
+}
+
+export type NewNurseResult =
+  | { ok: true; name: string; coren: string; password: string }
+  | { ok: false; error: string };
+
+// Cadastra na API. A senha provisória só vem nesta resposta: quem chama mostra na tela.
+export async function createNurse(data: NewNurse): Promise<NewNurseResult> {
+  if (!isChief()) return { ok: false, error: "Só a chefe pode cadastrar." };
+
+  const ala = alasRef.find((a) => a.nome === data.ward);
+  if (!ala) return { ok: false, error: "Escolha a ala de lotação." };
+
+  try {
+    const criado = await api<{
+      nome: string;
+      coren: string;
+      senha_provisoria: string;
+    }>("/enfermeiros", {
+      method: "POST",
+      body: {
+        nome: data.name,
+        coren: data.coren,
+        uf: data.uf,
+        email: data.email,
+        ala_id: ala.id,
+      },
+    });
+    await recarregar();
+    return {
+      ok: true,
+      name: criado.nome,
+      coren: criado.coren,
+      password: criado.senha_provisoria,
+    };
+  } catch (erro) {
+    if (erro instanceof ApiError && erro.status === 401) {
+      logout();
+      return { ok: false, error: "Sessão expirada. Entre de novo." };
+    }
+    return {
+      ok: false,
+      error:
+        erro instanceof ApiError
+          ? erro.message
+          : "Erro de conexão. Tente novamente.",
+    };
+  }
+}
+
+// "Exclui" na API (desativa: perde o acesso e os leitos dele ficam sem enfermeiro)
+export function removeNurse(id: string): Promise<boolean> {
+  if (!isChief()) return Promise.resolve(false);
+  return executar(() => api(`/enfermeiros/${id}`, { method: "DELETE" }));
+}
+
+// Troca o enfermeiro responsável por um paciente (só a chefe)
+export function assignNurse(patientId: string, name: string): Promise<boolean> {
+  if (!isChief()) return Promise.resolve(false);
+
+  // "" = deixar o leito sem enfermeiro
+  const enfermeiro = state.staff.find((e) => e.nome === name);
+  if (name && !enfermeiro) return Promise.resolve(false);
+
+  return executar(() =>
+    api(`/pacientes/${patientId}`, {
+      method: "PATCH",
+      body: { enfermeiro_id: enfermeiro?.id ?? null },
+    }),
+  );
+}
+// Atualização automática (polling)
+
+const INTERVALO = 30_000; // cuidados e plantão: a cada 30 s
+const LIMPAR_HISTORICO_A_CADA = 4; // históricos guardados: refeitos a cada 2 min
+
+let atualizacao: number | undefined;
+let voltas = 0;
+let redesenhoPendente = false;
+
+// "Foto" do que aparece na tela, para só redesenhar quando algo mudou
+const assinatura = (): string =>
+  JSON.stringify([
+    state.shift.startISO,
+    state.shiftClosed,
+    state.notice,
+    state.wards,
+    state.staff,
+    state.patients,
+    state.cares,
+  ]);
+
+function redesenharSePuder(): void {
+  // Modal aberto: espera fechar, para não apagar o que está sendo digitado
+  if (document.querySelector(".overlay")) {
+    redesenhoPendente = true;
+    return;
+  }
+  redesenhoPendente = false;
+  emit();
+}
+
+async function atualizarDados(): Promise<void> {
+  if (redesenhoPendente) redesenharSePuder();
+
+  // Só com alguém logado, aba visível e nenhuma carga em andamento
+  if (!state.user || !getToken() || document.hidden || carregando > 0) return;
+
+  voltas++;
+  if (voltas % LIMPAR_HISTORICO_A_CADA === 0) {
+    historicosCarregados.clear();
+    relatoriosCarregados = false; // na próxima visita à página Relatórios, busca de novo
+  }
+  const antes = assinatura();
+  carregando++;
+
+  try {
+    await carregarDados();
+  } catch (erro) {
+    if (erro instanceof ApiError && erro.status === 401) {
+      logout(); // sessão vencida: volta ao login
+      return;
+    }
+    // Falha de rede: fica quieto e tenta de novo na próxima volta
+    console.warn("atualização automática falhou", erro);
+    return;
+  } finally {
+    carregando--;
   }
 
-  state.users.push({
-    ...data,
-    role: "Enfermeira designada",
-    profile: "enfermeiro",
-  });
-
-  saveTeam();
-  emit();
-  return true;
-}
-
-export function removeNurse(coren: string): void {
-  const nurse = state.users.find((u) => u.coren === coren);
-
-  if (!isChief() || nurse?.profile !== "enfermeiro") return;
-
-  state.users = state.users.filter((u) => u.coren !== coren);
-  state.patients.forEach((p) => {
-    if (p.nurse === nurse.name) p.nurse = "";
-  });
-
-  saveTeam();
-  emit();
-}
-
-export function assignNurse(patientId: string, name: string): void {
-  const patient = state.patients.find((p) => p.id === patientId);
-
-  if (!isChief() || !patient) return;
-
-  patient.nurse = name;
-
-  saveTeam();
-  emit();
+  if (!state.user) return; // saiu durante a carga
+  if (assinatura() !== antes) redesenharSePuder();
 }
 
 // Sessão
-
 // Chamar uma vez no main.ts, ao iniciar o app.
 export async function iniciarSessao(): Promise<void> {
   if (state.user && !getToken()) {
@@ -522,5 +683,14 @@ export async function iniciarSessao(): Promise<void> {
 
   if (relogio === undefined) {
     relogio = window.setInterval(atualizarRelogio, 30_000);
+  }
+
+  if (atualizacao === undefined) {
+    atualizacao = window.setInterval(() => void atualizarDados(), INTERVALO);
+
+    // Voltou para a aba: atualiza na hora, sem esperar a próxima volta
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) void atualizarDados();
+    });
   }
 }

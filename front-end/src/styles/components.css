@@ -209,7 +209,12 @@ select.field__control:invalid {
   border-color: #fff;
 }
 
-.dot--medication {
+.dot--pending {
+  background: var(--c-info);
+  border-color: var(--c-info);
+}
+
+.dot--warning {
   background: var(--c-warning);
   border-color: var(--c-warning);
 }
@@ -271,8 +276,18 @@ select.field__control:invalid {
   font-weight: 700;
 }
 
-.care-chip--medication {
+.care-chip--pending {
+  border-color: var(--c-info);
+}
+
+.care-chip--warning {
+  color: var(--c-warning-text);
+  background: var(--c-warning-bg);
   border-color: var(--c-warning);
+}
+
+.care-chip--warning .care-chip__title {
+  font-weight: 700;
 }
 
 /* Care row (bed list, patient sheet) */
@@ -681,4 +696,69 @@ select.field__control:invalid {
   font-family: "Nunito", sans-serif;
   font-weight: 500;
   font-style: italic;
+}
+
+/* Paginação da grade e da lista de leitos */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0 24px;
+}
+
+.pagination__info {
+  font-size: 13px;
+  color: var(--c-muted);
+  text-align: center;
+}
+
+/* Campo só de leitura (ex.: paciente preenchido pelo leito) */
+.field__control[readonly] {
+  color: var(--c-muted);
+  background: var(--c-segment);
+  cursor: default;
+}
+
+/* Monitoramento: no prazo (azul) e atenção (amarelo) */
+.care-row--warning {
+  background: var(--c-warning-bg);
+}
+
+.care-row--warning .care-row__time,
+.care-row--warning .care-row__meta {
+  color: var(--c-warning-text);
+}
+
+.check--pending {
+  border: 2px solid var(--c-info);
+}
+
+.check--warning {
+  border: 2px solid var(--c-warning);
+  background: var(--c-warning-bg);
+}
+
+/* Filtro com os estados: bolinha de cor antes do texto */
+.segmented__item .dot {
+  align-self: center;
+  width: 10px;
+  height: 10px;
+}
+
+.segmented__item .dot--late {
+  background: var(--c-danger);
+  border-color: var(--c-danger);
+}
+
+.segmented__item[aria-pressed="true"] .dot {
+  border: 1.5px solid #fff;
+}
+
+.segmented__item--late:not([aria-pressed="true"]) .segmented__count {
+  color: var(--c-danger);
+}
+
+.segmented__item--warning:not([aria-pressed="true"]) .segmented__count {
+  color: var(--c-warning-text);
 }

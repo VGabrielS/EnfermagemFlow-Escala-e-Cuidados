@@ -55,24 +55,55 @@ function Step({
   ) as HTMLDivElement;
 }
 
+// Faixa "Tarefa concluída", com a hora e quem concluiu
+
+function CompletedNote(care: Care): HTMLDivElement {
+  const detalhes = [
+    care.completedAt ? `às ${care.completedAt}` : null,
+    care.completedBy ? `por ${care.completedBy}` : null,
+  ].filter(Boolean);
+
+  return h(
+    "div",
+    { class: "care-done", role: "status" },
+
+    h("span", { class: "care-done__icon", "aria-hidden": "true" }, "✓"),
+
+    h(
+      "div",
+      {},
+      h("p", { class: "care-done__title" }, "Tarefa concluída"),
+      detalhes.length > 0 &&
+        h("p", { class: "care-done__meta" }, detalhes.join(" · ")),
+    ),
+  ) as HTMLDivElement;
+}
+
 // Contagem regressiva
 
 function Countdown(care: Care, now: string, state: CareStatus): HTMLDivElement {
   const minutes = minutesUntil(care.time, now);
 
-  const late = state === "late";
+  // Rótulo e cor de acordo com o estado (no prazo, atenção, atrasado)
+  const label =
+    state === "late"
+      ? "Atrasado há"
+      : minutes < 0
+        ? "Na tolerância · passou há"
+        : "Tempo para aplicação";
+
+  const tone =
+    state === "late"
+      ? " countdown--late"
+      : state === "warning"
+        ? " countdown--warning"
+        : "";
 
   return h(
     "div",
-    {
-      class: `countdown${late ? " countdown--late" : ""}`,
-    },
+    { class: `countdown${tone}` },
 
-    h(
-      "span",
-      { class: "countdown__label" },
-      late ? "Atrasado há" : "Tempo para aplicação",
-    ),
+    h("span", { class: "countdown__label" }, label),
 
     h("span", { class: "countdown__value" }, formatDuration(Math.abs(minutes))),
   ) as HTMLDivElement;
@@ -201,6 +232,11 @@ export function openCareModal(careId: string): void {
                   })
                 : null,
           }),
+
+
+          // Confirmação: aparece depois de "Concluir cuidado"
+
+          ...(done ? [CompletedNote(care)] : []),
 
           // Atalho para ficha do paciente
 

@@ -1,10 +1,16 @@
 import { CATEGORIES, RECORD_TYPES } from "./data/mock.js";
 import type { Care, Category, HistoryEntry, Patient } from "./data/mock.js";
 import { shiftOffset } from "./utils/time.js";
+import type { ShiftReport } from "./utils/report.js";
 
 export interface Ref {
   id: string;
   nome: string;
+}
+
+export interface EnfermeiroAPI extends Ref {
+  coren: string;
+  cargo: "enfermeiro" | "chefe";
 }
 
 export interface TarefaAPI {
@@ -16,6 +22,8 @@ export interface TarefaAPI {
   horario_limite: string | null;
   status: "pendente" | "concluida" | "cancelada";
   material_confirmado: boolean;
+  concluida_em: string | null;
+  concluida_por: Ref | null;
   paciente: Ref;
   enfermeiro: Ref | null;
 }
@@ -251,6 +259,8 @@ export function toCare(t: TarefaAPI): Care {
     done: t.status === "concluida",
     stepOneDone: t.material_confirmado,
     priority: t.prioridade === "alta" ? "high" : "normal",
+    completedAt: t.concluida_em ? hhmm(t.concluida_em) : null,
+    completedBy: t.concluida_por?.nome ?? null,
   };
 }
 
@@ -272,5 +282,45 @@ export function toHistory(
     current:
       quando >= new Date(shift.startISO).getTime() &&
       quando < new Date(shift.endISO).getTime(),
+  };
+}
+
+// GET /relatorios (gravados no servidor ao encerrar o plantão)
+export interface RelatorioAPI {
+  id: string;
+  data: string; // "2026-12-08"
+  turno: "diurno" | "noturno";
+  ala: string;
+  enfermeiro: Ref;
+  todas_alas: boolean;
+  encerrado_em: string;
+  leitos: string[];
+  cuidados: {
+    horario: string;
+    leito: string | null;
+    tarefa: string;
+    responsavel: string;
+    concluida: boolean;
+    diferenca_min: number;
+  }[];
+}
+
+export function toReport(r: RelatorioAPI): ShiftReport {
+  return {
+    id: r.id,
+    date: r.data,
+    shiftName: r.turno === "diurno" ? "Plantão diurno" : "Plantão noturno",
+    userName: r.enfermeiro.nome,
+    closedAt: hhmm(r.encerrado_em),
+    beds: r.leitos,
+    allWards: r.todas_alas,
+    cares: r.cuidados.map((c) => ({
+      time: c.horario,
+      bed: c.leito ?? "—",
+      title: c.tarefa,
+      responsible: c.responsavel,
+      done: c.concluida,
+      diff: c.diferenca_min,
+    })),
   };
 }

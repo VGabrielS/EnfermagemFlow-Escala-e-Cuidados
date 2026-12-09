@@ -1,8 +1,16 @@
 import { h } from "../utils/dom.js";
-import { getState, getVisiblePatients } from "../store.js";
+import { getScopedPatients, getState, setPage } from "../store.js";
+import { Pagination, paginate } from "../components/pagination.js";
 import { shiftHourLabels } from "../utils/time.js";
 
-import { FILTERS, careState, caresOf, hasLate } from "../utils/care.js";
+import {
+  FILTERS,
+  careState,
+  caresOf,
+  emptyFilterMessage,
+  hasLate,
+  patientsMatchingFilter,
+} from "../utils/care.js";
 
 import { shiftOffset } from "../utils/time.js";
 
@@ -84,10 +92,8 @@ function BedRow(
 
 // Linha do tempo
 
-function Timeline(): HTMLElement {
+function Timeline(patients: Patient[]): HTMLElement {
   const { cares, now, filter } = getState();
-  const patients = getVisiblePatients();
-
   const nowOffset = shiftOffset(now) / 60;
 
   return h(
@@ -111,13 +117,15 @@ function Timeline(): HTMLElement {
 
       // Leitos e cuidados
 
-      patients.map((patient) =>
-        BedRow(patient, {
-          cares,
-          now,
-          filter,
-        }),
-      ),
+      patients.length > 0
+        ? patients.map((patient) =>
+            BedRow(patient, {
+              cares,
+              now,
+              filter,
+            }),
+          )
+        : h("p", { class: "report-empty" }, emptyFilterMessage(filter)),
 
       // Indicador do horário atual
 
@@ -142,8 +150,25 @@ function Timeline(): HTMLElement {
 
 // Página de aprazamento
 
-export const SchedulePage = (): Node[] => [
-  ...ShiftOverview("grade"),
-  Timeline(),
-  AttentionBoards(),
-];
+// Ao trocar de página, volta para o topo da grade
+function irParaPagina(page: number): void {
+  setPage(page);
+  document.querySelector(".schedule")?.scrollIntoView({ block: "start" });
+}
+
+export const SchedulePage = (): Node[] => {
+  const { cares, now, filter, page } = getState();
+
+  // com filtro, só os leitos que têm cuidado nesse estado; depois, a página
+  const slice = paginate(
+    patientsMatchingFilter(getScopedPatients(), cares, now, filter),
+    page,
+  );
+
+  return [
+    ...ShiftOverview("grade"),
+    Timeline(slice.items),
+    Pagination({ slice, label: "leitos", onChange: irParaPagina }),
+    AttentionBoards(),
+  ].filter((node): node is Node => node !== null);
+};

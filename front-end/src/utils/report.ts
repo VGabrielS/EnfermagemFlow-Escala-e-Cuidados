@@ -1,7 +1,8 @@
 import { careState } from "./care.js";
-import { SHIFT, USER } from "../data/mock.js";
+import { shiftOffset } from "./time.js";
 
 import type { Care, Patient } from "../data/mock.js";
+import type { Shift } from "../mappers.js";
 
 // Tipos
 
@@ -23,7 +24,6 @@ export interface ShiftReport {
   closedAt: string;
   beds: string[];
   cares: ReportCare[];
-  example?: boolean;
   allWards?: boolean;
 }
 
@@ -32,29 +32,29 @@ interface ReportSource {
   patients: Patient[];
   now: string;
   user: { name: string; profile?: string } | null;
+  shift: Shift;
 }
 
-const KEY = "ef:reports";
-const SHIFT_START = "19:00";
-
-// Tempo
-
-function shiftMinutes(time: string): number {
-  const toMinutes = (value: string): number => {
-    const [hours = 0, minutes = 0] = value.split(":").map(Number);
-    return hours * 60 + minutes;
-  };
-
-  return (toMinutes(time) - toMinutes(SHIFT_START) + 1440) % 1440;
+// Dia em que o plantão começou, no fuso de São Paulo ("2026-12-08")
+export function shiftDate(shift: Shift): string {
+  const inicio = new Date(shift.startISO).getTime() - 3 * 60 * 60 * 1000;
+  return new Date(inicio).toISOString().slice(0, 10);
 }
 
-// Monta a "foto" do plantão
+// Um relatório por pessoa, por plantão (diurno e noturno do mesmo dia não se misturam)
+export function reportId(shift: Shift, userName: string): string {
+  return `${shiftDate(shift)}-${shift.name}-${userName}`;
+}
+
+// Monta a "foto" do plantão ao vivo (antes de encerrar).
+// Depois de encerrado, o relatório vem do servidor (GET /relatorios).
 
 export function buildReport({
   cares,
   patients,
   now,
   user,
+  shift,
 }: ReportSource): ShiftReport {
   const userName = user?.name ?? "Profissional não identificado";
 
@@ -78,16 +78,16 @@ export function buildReport({
           title: care.title,
           responsible: care.responsible,
           done: careState(care, now) === "done",
-          diff: shiftMinutes(care.time) - shiftMinutes(now),
+          diff: shiftOffset(care.time) - shiftOffset(now),
         },
       ];
     })
     .sort((a, b) => a.diff - b.diff);
 
   return {
-    id: `${SHIFT.dateIso}-${userName}`,
-    date: SHIFT.dateIso,
-    shiftName: SHIFT.name,
+    id: reportId(shift, userName),
+    date: shiftDate(shift),
+    shiftName: shift.name,
     userName,
     allWards,
     closedAt: now,
@@ -96,76 +96,6 @@ export function buildReport({
       .sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true })),
     cares: reportCares,
   };
-}
-
-// Armazenamento (só cria e lê: não existe editar)
-
-function loadSaved(): ShiftReport[] {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "[]") as ShiftReport[];
-  } catch {
-    return [];
-  }
-}
-
-export function saveReport(report: ShiftReport): void {
-  const saved = loadSaved();
-
-  // Um relatório já registrado nunca é sobrescrito
-  if (saved.some((item) => item.id === report.id)) return;
-
-  try {
-    localStorage.setItem(KEY, JSON.stringify([...saved, report]));
-  } catch {
-    // armazenamento indisponível
-  }
-}
-
-// Exemplos fictícios para demonstração (apague quando não precisar)
-
-const example = (date: string, done: boolean): ShiftReport => ({
-  id: `exemplo-${date}`,
-  date,
-  shiftName: "Plantão noturno",
-  userName: USER.name,
-  closedAt: "06:55",
-  beds: ["12A", "15"],
-  example: true,
-  cares: [
-    {
-      time: "22:00",
-      bed: "12A",
-      title: "Levofloxacino 500 mg",
-      responsible: USER.name,
-      done: true,
-      diff: -535,
-    },
-    {
-      time: "06:00",
-      bed: "15",
-      title: "Mudança de decúbito",
-      responsible: "Téc. Bruno",
-      done,
-      diff: -55,
-    },
-  ],
-});
-
-const EXAMPLES = [example("2026-11-29", true), example("2026-11-27", false)];
-
-// Todos os relatórios, do mais recente ao mais antigo
-
-export function allReports(): ShiftReport[] {
-  return [...loadSaved(), ...EXAMPLES].sort(
-    (a, b) =>
-      b.date.localeCompare(a.date) || a.userName.localeCompare(b.userName),
-  );
-}
-
-// Relatórios de um profissional
-
-export function reportsOf(userName: string): ShiftReport[] {
-  return allReports().filter((report) => report.userName === userName);
 }
 
 export function formatDate(date: string): string {

@@ -1,19 +1,21 @@
 import { h } from "../utils/dom.js";
-import { getState, getVisibleCares } from "../store.js";
+import { getScopedCares, getState } from "../store.js";
 
-import { byTime, careState } from "../utils/care.js";
+import { byTime, careState, dueLabel } from "../utils/care.js";
 
 import { formatDuration, minutesUntil } from "../utils/time.js";
 
 import { openCareModal } from "../modals/careModal.js";
+import { paginate } from "./pagination.js";
 
 import type { Care, Patient } from "../data/mock.js";
 
 // Tipos
 
-type BoardTone = "danger" | "normal";
+type BoardTone = "danger" | "warning" | "normal";
 
 interface BoardProps {
+  id: string; // identifica o painel para lembrar a página
   title: string;
   rows: Node[];
   empty?: string;
@@ -28,9 +30,24 @@ interface BoardRowProps {
   tone?: BoardTone;
 }
 
-// Painel
+// Painel (paginado: 5 linhas por página)
 
-function Board({ title, rows, empty, tone }: BoardProps): HTMLElement {
+const LINHAS_POR_PAGINA = 5;
+
+// Página de cada painel, lembrada entre as atualizações automáticas
+const paginaDoPainel: Record<string, number> = {};
+
+function Board({ id, title, rows, empty, tone }: BoardProps): HTMLElement {
+  const slice = paginate(rows, paginaDoPainel[id] ?? 1, LINHAS_POR_PAGINA);
+  paginaDoPainel[id] = slice.page; // se a lista diminuiu, fica na última página que existe
+
+  // Troca a página só deste painel, sem redesenhar a tela toda
+  const irPara = (page: number) => (event: Event) => {
+    paginaDoPainel[id] = page;
+    const atual = (event.currentTarget as HTMLElement).closest(".board");
+    atual?.replaceWith(Board({ id, title, rows, empty, tone }));
+  };
+
   return h(
     "section",
     { class: "board" },
@@ -47,12 +64,50 @@ function Board({ title, rows, empty, tone }: BoardProps): HTMLElement {
     ),
 
     rows.length
-      ? rows
+      ? slice.items
       : h(
           "p",
           { class: "board__empty" },
           empty ?? "Nenhum cuidado registrado.",
         ),
+
+    // Rodapé com as páginas (só aparece com mais de uma página)
+
+    slice.totalPages > 1 &&
+      h(
+        "div",
+        { class: "board__pager" },
+
+        h(
+          "button",
+          {
+            type: "button",
+            class: "board__pager-btn",
+            "aria-label": `${title}: página anterior`,
+            disabled: slice.page === 1,
+            onClick: irPara(slice.page - 1),
+          },
+          "‹",
+        ),
+
+        h(
+          "span",
+          { class: "board__pager-info" },
+          `${slice.first}–${slice.last} de ${slice.total}`,
+        ),
+
+        h(
+          "button",
+          {
+            type: "button",
+            class: "board__pager-btn",
+            "aria-label": `${title}: próxima página`,
+            disabled: slice.page === slice.totalPages,
+            onClick: irPara(slice.page + 1),
+          },
+          "›",
+        ),
+      ),
   );
 }
 
@@ -66,6 +121,7 @@ function BoardRow({
   tone,
 }: BoardRowProps): HTMLButtonElement {
   const danger = tone === "danger";
+  const timeTone = tone && tone !== "normal" ? ` board__time--${tone}` : "";
 
   return h(
     "button",
@@ -95,7 +151,7 @@ function BoardRow({
     h(
       "span",
       {
-        class: `board__time${danger ? " board__time--danger" : ""}`,
+        class: `board__time${timeTone}`,
       },
       timeLabel,
     ),
@@ -106,7 +162,7 @@ function BoardRow({
 
 export function AttentionBoards(): HTMLElement {
   const { patients, now } = getState();
-  const cares = getVisibleCares();
+  const cares = getScopedCares();
 
   // Localiza o paciente associado ao cuidado
 
@@ -135,6 +191,12 @@ export function AttentionBoards(): HTMLElement {
 
   const sorted = [...cares].sort(byTime);
 
+  // Cor do prazo na linha: atrasado (vermelho), atenção (amarelo) ou normal
+  const toneOf = (care: Care): BoardTone => {
+    const state = careState(care, now);
+    return state === "late" ? "danger" : state === "warning" ? "warning" : "normal";
+  };
+
   // Cuidados atrasados
 
   const late = sorted.filter((c) => careState(c, now) === "late");
@@ -144,10 +206,12 @@ export function AttentionBoards(): HTMLElement {
   const high = sorted.filter((c) => c.priority === "high" && !c.done);
 
   // Medicações pendentes
+  // (no prazo ou em atenção; as atrasadas já estão no painel de atrasados)
 
-  const medication = sorted.filter(
-    (c) => c.category === "Medicação" && careState(c, now) === "pending",
-  );
+  const medication = sorted.filter((c) => {
+    const state = careState(c, now);
+    return c.category === "Medicação" && (state === "pending" || state === "warning");
+  });
 
   return h(
     "div",
@@ -156,6 +220,7 @@ export function AttentionBoards(): HTMLElement {
     // Painel de atrasados
 
     Board({
+      id: "atrasados",
       title: "Atrasados",
       tone: "danger",
 
@@ -173,27 +238,22 @@ export function AttentionBoards(): HTMLElement {
     // Painel de prioridade alta
 
     Board({
+      id: "prioridade",
       title: "Prioridade alta",
       empty: "Nenhum cuidado de prioridade alta pendente.",
       rows: high
-        .map((c) =>
-          toRow(
-            c,
-            careState(c, now) === "late"
-              ? "atrasado"
-              : `em ${formatDuration(minutesUntil(c.time, now))}`,
-          ),
-        )
+        .map((c) => toRow(c, dueLabel(c, now), toneOf(c)))
         .filter((row): row is Node => row !== null),
     }),
 
     // Painel de medicação
 
     Board({
+      id: "medicacao",
       title: "Medicação",
 
       rows: medication
-        .map((c) => toRow(c, `em ${formatDuration(minutesUntil(c.time, now))}`))
+        .map((c) => toRow(c, dueLabel(c, now), toneOf(c)))
         .filter((row): row is Node => row !== null),
     }),
   );

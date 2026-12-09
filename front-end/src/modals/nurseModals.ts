@@ -1,23 +1,84 @@
 import { h } from "../utils/dom.js";
-import { WARDS } from "../data/mock.js";
-import { addNurse, getState, removeNurse } from "../store.js";
+
+import { createNurse, getState, removeNurse } from "../store.js";
 import { Button } from "../components/button.js";
 import { Field } from "../components/fields.js";
 import { closeModal, openModal } from "./modal.js";
-import type { AppUser } from "../types/user.js";
+import type { EnfermeiroAPI } from "../mappers.js";
+
+const UFS = [
+  "AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA",
+  "PB", "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO",
+];
+
+// Cadastrar enfermeiro
+
+interface Criado {
+  name: string;
+  coren: string;
+  password: string;
+}
+
+// Depois de cadastrar: a senha provisória aparece uma única vez
+function PasswordView(criado: Criado): Node[] {
+  const copiar = h("button", {
+    type: "button",
+    class: "btn btn--secondary",
+    onClick: async () => {
+      try {
+        await navigator.clipboard.writeText(criado.password);
+        copiar.textContent = "✓ Copiada";
+      } catch {
+        copiar.textContent = "Copie manualmente";
+      }
+    },
+  }, "Copiar senha") as HTMLButtonElement;
+
+  return [
+    h(
+      "div",
+      { class: "nurse-created" },
+      h(
+        "p",
+        {},
+        `${criado.name} foi cadastrado(a). Para entrar, use o Coren ${criado.coren} e a senha provisória abaixo.`,
+      ),
+      h(
+        "div",
+        { class: "nurse-created__password" },
+        h("code", { class: "nurse-created__code" }, criado.password),
+        copiar,
+      ),
+      h(
+        "p",
+        { class: "nurse-created__warning", role: "note" },
+        "Anote ou copie agora: esta senha não aparece de novo. No primeiro acesso, o sistema pede para trocá-la.",
+      ),
+      Button({ label: "Concluir", block: true, onClick: closeModal }),
+    ),
+  ];
+}
 
 export function openNewNurseModal(): void {
+  // Fica fora do render: o modal é redesenhado quando os dados recarregam
+  let criado: Criado | null = null;
+
   openModal({
     size: "lg",
-    render: () => {
+    render: ({ refresh }) => {
+      if (criado) {
+        return { title: "Enfermeiro cadastrado", content: PasswordView(criado) };
+      }
+
       const error = h("p", {
         class: "field__error",
         role: "alert",
       }) as HTMLElement;
 
-      const onSubmit = (event: SubmitEvent): void => {
+      const onSubmit = async (event: SubmitEvent): Promise<void> => {
         event.preventDefault();
-        const data = new FormData(event.currentTarget as HTMLFormElement);
+        const form = event.currentTarget as HTMLFormElement;
+        const data = new FormData(form);
         const get = (key: string) => String(data.get(key) ?? "").trim();
 
         const nurse = {
@@ -28,24 +89,36 @@ export function openNewNurseModal(): void {
           ward: get("ward"),
         };
 
-        if (
-          Object.values(nurse).some((v) => !v) ||
-          !/^\d{4,}$/.test(nurse.coren)
-        ) {
-          error.textContent =
-            "Preencha todos os campos. O Coren deve ter só números.";
+        if (Object.values(nurse).some((v) => !v)) {
+          error.textContent = "Preencha todos os campos.";
+          return;
+        }
+        if (!/^\d{4,20}$/.test(nurse.coren)) {
+          error.textContent = "O Coren deve ter só números (de 4 a 20 dígitos).";
           return;
         }
 
-        if (
-          getState().users.some((u) => u.name === nurse.name) ||
-          !addNurse(nurse)
-        ) {
-          error.textContent = "Já existe um cadastro com esse nome ou Coren.";
+        const botao = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+        if (botao) {
+          botao.disabled = true;
+          botao.textContent = "Cadastrando…";
+        }
+        error.textContent = "";
+
+        const resultado = await createNurse(nurse);
+
+        if (!resultado.ok) {
+          error.textContent = resultado.error;
+          if (botao) {
+            botao.disabled = false;
+            botao.textContent = "✓ Cadastrar enfermeiro";
+          }
           return;
         }
 
-        closeModal();
+        // Troca o formulário pela senha provisória
+        criado = resultado;
+        refresh();
       };
 
       return {
@@ -76,7 +149,7 @@ export function openNewNurseModal(): void {
               Field({
                 label: "UF",
                 name: "uf",
-                options: ["CE", "SP", "RJ", "PE", "PI", "RN"],
+                options: UFS,
                 value: "CE",
               }),
             ),
@@ -89,8 +162,8 @@ export function openNewNurseModal(): void {
             Field({
               label: "Ala de lotação",
               name: "ward",
-              options: WARDS,
-              value: WARDS[0]!,
+              options: getState().wards,
+              value: getState().wards[0] ?? "",
             }),
             error,
             Button({
@@ -105,12 +178,14 @@ export function openNewNurseModal(): void {
   });
 }
 
-export function openRemoveNurseModal(nurse: AppUser): void {
+// Excluir enfermeiro
+
+export function openRemoveNurseModal(nurse: EnfermeiroAPI): void {
   openModal({
     size: "lg",
     render: () => {
       const beds = getState()
-        .patients.filter((p) => p.nurse === nurse.name)
+        .patients.filter((p) => p.nurse === nurse.nome)
         .map((p) => p.bed);
 
       return {
@@ -119,7 +194,7 @@ export function openRemoveNurseModal(nurse: AppUser): void {
           h(
             "p",
             {},
-            `${nurse.name} perde o acesso ao EnfermagemFlow.` +
+            `${nurse.nome} perde o acesso ao EnfermagemFlow.` +
               (beds.length
                 ? ` Leitos que ficam sem enfermeiro: ${beds.join(", ")}.`
                 : ""),
@@ -134,9 +209,16 @@ export function openRemoveNurseModal(nurse: AppUser): void {
             }),
             Button({
               label: "✕ Excluir",
-              onClick: () => {
-                removeNurse(nurse.coren);
-                closeModal();
+              onClick: async (event: MouseEvent) => {
+                const botao = event.currentTarget as HTMLButtonElement;
+                botao.disabled = true;
+                botao.textContent = "Excluindo…";
+                const ok = await removeNurse(nurse.id);
+                if (ok) closeModal();
+                else {
+                  botao.disabled = false;
+                  botao.textContent = "✕ Excluir";
+                }
               },
             }),
           ),

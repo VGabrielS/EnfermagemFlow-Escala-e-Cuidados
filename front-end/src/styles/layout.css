@@ -12,7 +12,7 @@
   padding: 12px 16px;
   color: #fff;
   border-bottom: 3px solid red;
-  background: var(--blue);
+  background: var(--c-primary);
 }
 
 .topbar__brand {
@@ -96,14 +96,7 @@
   padding: 22px 16px 18px;
   overflow-y: auto;
   color: #fff;
-  background: var(--primary);
-  /* background: linear-gradient(
-    180deg,
-    #07549a 0%,
-    #17477f 35%,
-    #713b68 70%,
-    #c8102e 100%
-  ); */
+  background: var(--c-sidebar);
   visibility: hidden;
   transform: translateX(-100%);
   transition:
@@ -136,6 +129,7 @@
 
 .sidebar__brand-name span {
   color: var(--c-danger);
+  font-style: italic;
 }
 
 .sidebar__tagline {
@@ -250,6 +244,10 @@
 
 html[data-theme="dark"] .content::after {
   background: url("../imgs/logo-fundo-escuro.svg") center / contain no-repeat;
+}
+
+html[data-theme="dark"] .btn--primary {
+  border-color: var(--btn);
 }
 
 .page-header {

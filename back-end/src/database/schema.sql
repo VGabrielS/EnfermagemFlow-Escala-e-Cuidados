@@ -96,6 +96,7 @@ CREATE TABLE tarefas (
     enfermeiro_id       uuid REFERENCES enfermeiros(id) ON DELETE SET NULL,  -- responsável
     concluida_em        timestamptz,                       -- quando foi feita
     concluida_por       uuid REFERENCES enfermeiros(id) ON DELETE SET NULL,  -- quem fez
+    repassada_de        timestamptz,                       -- prazo original, se foi repassada ao plantão seguinte
     created_at          timestamptz NOT NULL DEFAULT now(),
     updated_at          timestamptz NOT NULL DEFAULT now(),
     -- concluída precisa ter data; pendente não pode ter

@@ -22,23 +22,28 @@
 
 .btn--primary {
   color: #fff;
-  background: var(--gradient-opacity);
+  background: var(--btn);
   border-color: var(--verde-agua);
 }
 
 .controls-header .btn--primary:not(.btn--block) {
-  background: var(--gradient-opacity);
+  background: var(--btn);
 }
 
 .btn--secondary {
-  color: var(--blue);
+  color: var(--c-primary);
   background: var(--c-surface);
-  border-color: var(--blue);
+  border-color: var(--c-primary);
 }
 
+.btn--secondary:hover {
+  filter: contrast(1.2);
+}
+
+.btn--outline,
 .btn--ghost {
   color: var(--c-text);
-  background: var(--blue);
+  background: var(--c-primary);
 }
 
 .btn--block {

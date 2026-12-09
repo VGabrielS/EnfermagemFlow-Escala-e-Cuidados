@@ -161,7 +161,7 @@
 .progress__track {
   height: 12px;
   overflow: hidden;
-  background: #c3e3f1;
+  background: var(--head);
   border-radius: 10px;
 }
 
@@ -234,8 +234,8 @@
   top: 0;
   z-index: 20;
   height: 44px;
-  background: var(--blue);
-  color: #fff;
+  background: var(--head);
+  color: var(--c-text);
 }
 
 .timeline__bed-label {
@@ -485,8 +485,8 @@
   justify-content: space-between;
   gap: 10px;
   padding: 14px 16px;
-  border-bottom: 1px solid var(--blue);
-  background-color: #c3e3f1;
+  border-bottom: 1px solid var(--c-primary);
+  background-color: var(--head);
 }
 
 .bed-card__id {
@@ -523,7 +523,7 @@
 .patient-card {
   overflow: hidden;
   background: var(--c-surface);
-  border: 1px solid var(--c-border);
+  border: 1px solid var(--c-primary);
   border-radius: var(--radius-l);
 }
 
@@ -532,8 +532,8 @@
   align-items: center;
   gap: 14px;
   padding: 18px 20px 16px;
-  border-bottom: 1px solid var(--primary);
-  background: var(--blue);
+  border-bottom: 1px solid var(--c-primary);
+  background: var(--head);
 }
 
 .patient-card__bed {
@@ -939,6 +939,18 @@
   border-radius: 8px;
   overflow-x: auto;
 }
+
+.team .btn--ghost {
+  background: var(--c-surface);
+  border-color: var(--c-danger);
+  color: var(--c-danger);
+}
+
+.team .btn--ghost:hover {
+  background: var(--c-danger);
+  color: var(--c-text);
+}
+
 .team__row {
   display: grid;
   grid-template-columns: 2fr 2fr 1fr 1fr 120px; /* última coluna fixa */
@@ -962,6 +974,8 @@
   font-size: 0.85rem;
   opacity: 0.7;
   font-weight: 700;
+  background: var(--head);
+  color: var(--c-text);
 }
 .team__beds {
   display: flex;

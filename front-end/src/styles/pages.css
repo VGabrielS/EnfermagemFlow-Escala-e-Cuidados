@@ -960,11 +960,11 @@
   font-weight: 800;
 }
 .signin__slogan {
-  color: var(--c-primary);
+  color: var(--c-info);
   font-weight: 700;
 }
 .signin__blue {
-  color: var(--c-primary);
+  color: var(--c-info);
 }
 .signin__red {
   color: var(--c-danger);
@@ -979,7 +979,7 @@
   padding: 1.1rem 2rem;
   border-radius: 16px;
   color: #fff;
-  background: var(--c-sidebar);;
+  background: var(--gradient-opacity);
   align-self: flex-start;
 }
 .signin__time {
@@ -1004,7 +1004,7 @@
   text-align: center;
 }
 .signin__card h1 {
-  color: var(--c-primary);
+  color: var(--c-info);
   font-size: 1.65rem;
   font-weight: bold;
   margin-bottom: 10px;
@@ -1019,7 +1019,7 @@
 .signin .field label.field__label {
   display: block;
   margin-bottom: 0.5rem;
-  color: var(--c-primary);
+  color: var(--c-info);
   font-weight: 700;
   font-size: 14px;
 }
@@ -1093,7 +1093,7 @@ form button.signin__submit {
 }
 
 .footer-brand .text-blue {
-  color: var(--c-primary);
+  color: var(--c-info);
 }
 .text-red {
   color: var(--c-danger);
@@ -1236,15 +1236,35 @@ form button.signin__submit {
   font-size: 1.5rem;
 }
 
-.ward-stat--total { border-top-color: var(--c-primary); }
-.ward-stat--pending { border-top-color: var(--c-info); background: var(--c-info-bg); }
-.ward-stat--warning { border-top-color: var(--c-warning); background: var(--c-warning-bg); }
-.ward-stat--late { border-top-color: var(--c-danger); background: var(--c-danger-bg); }
-.ward-stat--done { border-top-color: var(--c-success-solid); background: var(--c-success-bg); }
+.ward-stat--total {
+  border-top-color: var(--c-primary);
+}
+.ward-stat--pending {
+  border-top-color: var(--c-info);
+  background: var(--c-info-bg);
+}
+.ward-stat--warning {
+  border-top-color: var(--c-warning);
+  background: var(--c-warning-bg);
+}
+.ward-stat--late {
+  border-top-color: var(--c-danger);
+  background: var(--c-danger-bg);
+}
+.ward-stat--done {
+  border-top-color: var(--c-success-solid);
+  background: var(--c-success-bg);
+}
 
-.ward-stat--warning strong { color: var(--c-warning-text); }
-.ward-stat--late strong { color: var(--c-danger); }
-.ward-stat--done strong { color: var(--c-success-text); }
+.ward-stat--warning strong {
+  color: var(--c-warning-text);
+}
+.ward-stat--late strong {
+  color: var(--c-danger);
+}
+.ward-stat--done strong {
+  color: var(--c-success-text);
+}
 
 .ward-row small {
   display: inline-flex;
@@ -1262,11 +1282,17 @@ form button.signin__submit {
   border-color: var(--c-danger);
 }
 
-.ward-row--late .ward-row__bed { color: var(--c-danger); }
-.ward-row--warning .ward-row__bed { color: var(--c-warning-text); }
+.ward-row--late .ward-row__bed {
+  color: var(--c-danger);
+}
+.ward-row--warning .ward-row__bed {
+  color: var(--c-warning-text);
+}
 
 @media (max-width: 640px) {
-  .ward-stats { grid-template-columns: repeat(3, 1fr); }
+  .ward-stats {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
 
 /* Tela Pacientes: filtro de ala alinhado à direita */
@@ -1274,7 +1300,6 @@ form button.signin__submit {
   justify-content: flex-end;
   margin-bottom: 16px;
 }
-
 
 /* Tarefa repassada do plantão anterior (modal do cuidado) */
 .care-carried {

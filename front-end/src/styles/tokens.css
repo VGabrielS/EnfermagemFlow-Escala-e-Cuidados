@@ -41,6 +41,16 @@
     #da1c2cba 88%,
     #ff6f59bd 100%
   );
+  --gradient-opacity: linear-gradient(
+    90deg,
+    #00eeff7b 0%,
+    #00afef73 12%,
+    #0071ce6d 26%,
+    #00479d62 40%,
+    #822d816c 68%,
+    #da1c2c6f 88%,
+    #ff6f5974 100%
+  );
 
   --c-sidebar: linear-gradient(
     180deg,
@@ -80,7 +90,9 @@
   --c-warning-text: #f0c040;
   --c-info: #4ea3e0;
   --c-info-bg: #142a40;
-
+  --c-warning-text: #8a6100;
+  --c-info: #1a7fc1;
+  --c-info-bg: #e3f0fa;
   --head: #0a2f57;
   --btn: #800020;
 

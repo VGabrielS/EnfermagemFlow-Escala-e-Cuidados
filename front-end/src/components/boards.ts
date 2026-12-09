@@ -241,7 +241,6 @@ export function AttentionBoards(): HTMLElement {
       id: "prioridade",
       title: "Prioridade alta",
       empty: "Nenhum cuidado de prioridade alta pendente.",
-
       rows: high
         .map((c) => toRow(c, dueLabel(c, now), toneOf(c)))
         .filter((row): row is Node => row !== null),

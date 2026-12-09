@@ -73,15 +73,30 @@ export function ReportView(report: ShiftReport, closed: boolean) {
       { class: "report-subtitle" },
       `${report.allWards ? "Todas as alas" : `Leitos de ${report.userName}`} · ${report.beds.join(", ") || "nenhum"}`,
     ),
+    // horário de encerramento: só existe em relatório já fechado
+    ...(closed && report.closedAt
+      ? [
+          h(
+            "p",
+            { class: "report-closed" },
+            `${report.shiftName} · encerrado às ${report.closedAt}`,
+          ),
+        ]
+      : []),
 
     h(
       "div",
       { class: "report-stats" },
-      Stat("Cuidados", total),
-      Stat("Concluídos", done),
-      Stat("Pendentes", pending),
-      Stat("Atrasados", late, true),
-      Stat("Execução", `${percent}%`),
+      h("h3", { class: "title-relatorio" }, "Cuidados do plantão:"),
+      h(
+        "div",
+        { class: "stats-container" },
+        Stat("Total", total),
+        Stat("Concluídos", done),
+        Stat("Pendentes", pending),
+        Stat("Atrasados", late, true),
+        Stat("Execução", `${percent}%`),
+      ),
     ),
 
     h("h3", { class: "report-title" }, "Pendências para a passagem de plantão"),

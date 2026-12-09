@@ -599,6 +599,7 @@
   padding: 10px 0;
   font-size: 15px;
   border-top: 1px solid var(--c-divider);
+  flex-wrap: wrap;
 }
 
 .med-row__times {
@@ -937,7 +938,17 @@
   margin-top: 1rem;
   border: 1px solid #8884;
   border-radius: 8px;
-  overflow-x: auto;
+  overflow: auto;
+  overflow-y: clip;
+  background: var(--c-surface);
+  position: relative;
+}
+
+.team-container {
+  position: relative;
+  --origin: 9.69%;
+  --step: 7.379%;
+  min-width: 960px;
 }
 
 .team .btn--ghost {
@@ -971,8 +982,10 @@
 }
 
 .team__row--head {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   font-size: 0.85rem;
-  opacity: 0.7;
   font-weight: 700;
   background: var(--head);
   color: var(--c-text);
@@ -1139,6 +1152,10 @@
 
 .signin .field label.field__label span {
   margin-left: 5px;
+}
+
+.signin__password .field__control {
+  background: #fff;
 }
 
 .signin__password {

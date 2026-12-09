@@ -87,6 +87,10 @@
   border-radius: var(--radius-s);
 }
 
+.signin__field .field__control {
+  background-color: #fff;
+}
+
 .field__control::-webkit-calendar-picker-indicator:hover {
   cursor: pointer;
   filter: invert(0.3);
@@ -460,6 +464,11 @@ select.field__control:invalid {
 
 .report-stats {
   display: flex;
+  flex-direction: column;
+}
+
+.stats-container {
+  display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
@@ -471,17 +480,29 @@ select.field__control:invalid {
   padding: 8px 10px;
   border: 1px solid #d9dde3;
   border-radius: 8px;
+  align-items: center;
+  justify-content: center;
 }
 
 .report-stat span {
   font-size: 0.75rem;
-  color: #555;
+  color: var(--c-text);
 }
 .report-stat strong {
   font-size: 1.4rem;
 }
 .report-stat--late strong {
   color: #c62828;
+}
+
+.report-closed {
+  background: var(--c-primary);
+  color: var(--c-text);
+  border: 1px solid var(--c-primary);
+  padding: 10px;
+  border-radius: var(--radius);
+  font-weight: bold;
+  align-self: flex-start;
 }
 
 .report-title {
@@ -583,8 +604,8 @@ select.field__control:invalid {
 }
 
 .nurse-form button[type="submit"] {
-  background: #d71600;
-  border-color: #d71600;
+  background: var(--c-danger);
+  border-color: var(--c-danger);
   color: #fff;
   border-radius: 999px;
 }

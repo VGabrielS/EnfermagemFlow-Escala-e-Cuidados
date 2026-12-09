@@ -1,34 +1,41 @@
-import { PoolClient } from 'pg';
-import { query } from '../config/database.js';
-import { env } from '../config/env.js';
-import { EscalaPlantao } from '../models/escalaplantao.js';
-import { EscalaRow, Referencia, Turno, UsuarioToken, Uuid } from '../models/tipos.js';
+import { PoolClient } from "pg";
+import { query } from "../config/database.js";
+import { env } from "../config/env.js";
+import { EscalaPlantao } from "../models/escalaplantao.js";
+import {
+  EscalaRow,
+  Referencia,
+  Turno,
+  UsuarioToken,
+  Uuid,
+} from "../models/tipos.js";
 
 /** Um cuidado como estava no momento do encerramento. */
 export interface CuidadoRelatorio {
-  horario: string;          // "22:00" (hora local do hospital)
+  horario: string; // "22:00" (hora local do hospital)
   leito: string | null;
   tarefa: string;
-  responsavel: string;      // enfermeiro designado na tarefa ("—" se nenhum)
+  responsavel: string; // enfermeiro designado na tarefa ("—" se nenhum)
   concluida: boolean;
-  diferenca_min: number;    // minutos entre o prazo e o encerramento (negativo = atrasado)
+  diferenca_min: number; // minutos entre o prazo e o encerramento (negativo = atrasado)
 }
 
 /** O que fica gravado em relatorios.conteudo. */
 interface ConteudoRelatorio {
   leitos: string[];
   cuidados: CuidadoRelatorio[];
+  repassadas?: number;
 }
 
 /** GET /relatorios: um item da página "Relatórios". */
 export interface RelatorioDTO extends ConteudoRelatorio {
   id: Uuid;
-  data: string;             // dia em que o plantão começou ("2026-12-08")
+  data: string; // dia em que o plantão começou ("2026-12-08")
   turno: Turno;
-  ala: string;              // ala da escala de quem encerrou
-  enfermeiro: Referencia;   // quem encerrou
-  todas_alas: boolean;      // relatório da chefe
-  encerrado_em: string;     // ISO
+  ala: string; // ala da escala de quem encerrou
+  enfermeiro: Referencia; // quem encerrou
+  todas_alas: boolean; // relatório da chefe
+  encerrado_em: string; // ISO
 }
 
 /**
@@ -37,13 +44,21 @@ export interface RelatorioDTO extends ConteudoRelatorio {
  * - enfermeiro: leitos e cuidados dos pacientes sob responsabilidade dele;
  * - chefe: todas as alas.
  */
-export async function gravarRelatorio(client: PoolClient, escala: EscalaRow, usuario: UsuarioToken): Promise<void> {
-  const todasAlas = usuario.cargo === 'chefe';
-  const { inicio, fim } = EscalaPlantao.periodoDoTurno(escala.data, escala.turno, env.turnos);
+export async function gravarRelatorio(
+  client: PoolClient,
+  escala: EscalaRow,
+  usuario: UsuarioToken,
+): Promise<void> {
+  const todasAlas = usuario.cargo === "chefe";
+  const { inicio, fim } = EscalaPlantao.periodoDoTurno(
+    escala.data,
+    escala.turno,
+    env.turnos,
+  );
   const agora = new Date();
 
   // $4 = enfermeiro, ou null para a chefe (sem filtro)
-  const filtroPaciente = 'AND ($4::uuid IS NULL OR p.enfermeiro_id = $4)';
+  const filtroPaciente = "AND ($4::uuid IS NULL OR p.enfermeiro_id = $4)";
   const enfermeiroFiltro = todasAlas ? null : usuario.id;
 
   const { rows: cuidados } = await client.query<CuidadoRelatorio>(
@@ -72,7 +87,10 @@ export async function gravarRelatorio(client: PoolClient, escala: EscalaRow, usu
     [enfermeiroFiltro],
   );
 
-  const conteudo: ConteudoRelatorio = { leitos: leitos.map((l) => l.codigo), cuidados };
+  const conteudo: ConteudoRelatorio = {
+    leitos: leitos.map((l) => l.codigo),
+    cuidados,
+  };
 
   await client.query(
     `INSERT INTO relatorios (escala_id, enfermeiro_id, todas_alas, conteudo, created_at)
@@ -81,8 +99,49 @@ export async function gravarRelatorio(client: PoolClient, escala: EscalaRow, usu
   );
 }
 
+/**
+ * "Repassar pendências": as tarefas em aberto deste plantão passam a vencer no início
+ * do plantão seguinte, para a próxima equipe ver. O prazo original fica em repassada_de.
+ * - enfermeiro: as dos pacientes dele;
+ * - chefe: as de todos, menos as de quem ainda está com o plantão aberto (não mexe no trabalho dos outros).
+ * Roda depois do gravarRelatorio, na mesma transação; anota no relatório quantas foram.
+ */
+export async function repassarPendencias(client: PoolClient, escala: EscalaRow, usuario: UsuarioToken): Promise<number> {
+  const { inicio, fim } = EscalaPlantao.periodoDoTurno(escala.data, escala.turno, env.turnos);
+  const enfermeiroFiltro = usuario.cargo === 'chefe' ? null : usuario.id;
+
+  const { rowCount } = await client.query(
+    `UPDATE tarefas t
+        SET repassada_de   = COALESCE(t.repassada_de, t.horario_limite),
+            horario_limite = $2::timestamptz,
+            updated_at     = now()
+       FROM pacientes p
+      WHERE p.id = t.paciente_id
+        AND t.status = 'pendente'
+        AND t.horario_limite >= $1 AND t.horario_limite < $2
+        AND ($3::uuid IS NULL OR p.enfermeiro_id = $3)
+        AND NOT EXISTS (
+              SELECT 1 FROM escalas s
+               WHERE s.enfermeiro_id = p.enfermeiro_id
+                 AND s.enfermeiro_id <> $4
+                 AND s.data = $5 AND s.turno = $6
+                 AND s.encerrado_em IS NULL)`,
+    [inicio, fim, enfermeiroFiltro, usuario.id, escala.data, escala.turno],
+  );
+  const repassadas = rowCount ?? 0;
+
+  await client.query(
+    `UPDATE relatorios SET conteudo = jsonb_set(conteudo, '{repassadas}', to_jsonb($2::int))
+      WHERE escala_id = $1`,
+    [escala.id, repassadas],
+  );
+  return repassadas;
+}
+
 /** Página "Relatórios": o enfermeiro vê os dele; a chefe vê os de todos. Mais recentes primeiro. */
-export async function listarRelatorios(usuario: UsuarioToken): Promise<RelatorioDTO[]> {
+export async function listarRelatorios(
+  usuario: UsuarioToken,
+): Promise<RelatorioDTO[]> {
   const linhas = await query<{
     id: Uuid;
     data: string;
@@ -104,7 +163,7 @@ export async function listarRelatorios(usuario: UsuarioToken): Promise<Relatorio
       WHERE ($1::uuid IS NULL OR r.enfermeiro_id = $1)
       ORDER BY r.created_at DESC
       LIMIT 200`,
-    [usuario.cargo === 'chefe' ? null : usuario.id],
+    [usuario.cargo === "chefe" ? null : usuario.id],
   );
 
   return linhas.map((l) => ({
@@ -117,5 +176,6 @@ export async function listarRelatorios(usuario: UsuarioToken): Promise<Relatorio
     encerrado_em: l.created_at.toISOString(),
     leitos: l.conteudo.leitos,
     cuidados: l.conteudo.cuidados,
+    repassadas: l.conteudo.repassadas ?? 0,
   }));
 }

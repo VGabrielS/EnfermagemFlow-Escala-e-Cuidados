@@ -1,5 +1,10 @@
 import { h, plural } from "../utils/dom.js";
-import { getState, getVisiblePatients, isChief } from "../store.js";
+import {
+  getScopedPatients,
+  getState,
+  isChief,
+  setPatientsPage,
+} from "../store.js";
 
 import {
   careState,
@@ -15,6 +20,9 @@ import { Button } from "../components/button.js";
 import { DoseTime } from "../components/doseTime.js";
 import { PageHeader } from "../components/pageHeader.js";
 import { TagList } from "../components/tagList.js";
+
+import { Pagination, paginate } from "../components/pagination.js";
+import { WardSelect } from "../components/shiftOverview.js";
 
 import { openPatientModal } from "../modals/PatientModal.js";
 
@@ -190,26 +198,39 @@ function PatientCard(
 
 // Página de pacientes
 
-export function PatientsPage(): Node[] {
-  const { cares, now } = getState();
-  const patients = getVisiblePatients();
+const CARDS_POR_PAGINA = 12; // 4 linhas de 3 cartões
 
-  return [
+function irParaPagina(page: number): void {
+  setPatientsPage(page);
+  window.scrollTo({ top: 0 });
+}
+
+export function PatientsPage(): Node[] {
+  const { cares, now, ward, patientsPage } = getState();
+  const patients = getScopedPatients(); // os visíveis, só da ala escolhida
+  const slice = paginate(patients, patientsPage, CARDS_POR_PAGINA);
+
+  const nodes: (Node | null)[] = [
     PageHeader(
-      isChief() ? "Pacientes" : "Meus pacientes",
+      isChief() ? (ward ?? "Pacientes") : "Meus pacientes",
       `${plural(patients.length, "leito ocupado", "leitos ocupados")} · ${now}`,
     ),
 
-    h(
-      "div",
-      { class: "patient-grid" },
+    // Filtro de ala (só a chefe): o mesmo da tela inicial
+    isChief()
+      ? (h("div", { class: "toolbar toolbar--end" }, WardSelect()) as HTMLElement)
+      : null,
 
-      patients.map((patient) =>
-        PatientCard(patient, {
-          cares,
-          now,
-        }),
-      ),
-    ),
+    slice.items.length
+      ? h(
+          "div",
+          { class: "patient-grid" },
+          slice.items.map((patient) => PatientCard(patient, { cares, now })),
+        )
+      : h("p", { class: "report-empty" }, "Nenhum paciente nesta ala."),
+
+    Pagination({ slice, label: "pacientes", onChange: irParaPagina }),
   ];
+
+  return nodes.filter((node): node is Node => node !== null);
 }

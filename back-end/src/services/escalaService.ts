@@ -10,8 +10,7 @@ import {
   UsuarioToken,
 } from "../models/tipos.js";
 import { AppError } from "../utils/AppError.js";
-import { gravarRelatorio } from "./relatorioService.js";
-
+import { gravarRelatorio, repassarPendencias } from "./relatorioService.js";
 const COLUNAS_ESCALA = `e.id, e.data, e.turno, e.ala_id, a.nome AS ala, e.iniciado_em, e.encerrado_em`;
 
 /** Recorte de tempo de um plantão (+ a equipe escalada, quando a ala é informada). */
@@ -37,15 +36,36 @@ export async function montarPlantao(
   return plantao;
 }
 
+// Quem entra sem escala nos últimos 30 min de um plantão está chegando para o PRÓXIMO
+// (ex.: às 06:40, para o diurno das 07:00): a escala é criada no plantão seguinte.
+const ANTECEDENCIA_MIN = 30;
+
 /**
  * Chamado no login ("Entrar no plantão"): acha a escala do enfermeiro para o plantão de AGORA
  * e marca o início. O COALESCE mantém o horário original se ele entrar de novo.
- * Sem escala (ou plantão já encerrado) retorna null.
+ * Se ele ainda não tem escala nesse plantão, cria uma na hora (ala de lotação do cadastro).
+ * Plantão já encerrado retorna null (não reabre).
  */
 export async function iniciarPlantaoAtual(
   enfermeiroId: Uuid,
 ): Promise<EscalaRow | null> {
-  const { data, turno } = EscalaPlantao.plantaoAtual(env.turnos);
+  const agora = new Date();
+  let { data, turno } = EscalaPlantao.plantaoAtual(env.turnos, agora);
+
+  const [existente] = await query<{ id: Uuid }>(
+    `SELECT id FROM escalas WHERE enfermeiro_id = $1 AND data = $2 AND turno = $3`,
+    [enfermeiroId, data, turno],
+  );
+
+  if (!existente) {
+    // Chegando para o próximo plantão? Escala nele, e não no que está acabando.
+    const { fim } = EscalaPlantao.periodoDoTurno(data, turno, env.turnos);
+    if (fim.getTime() - agora.getTime() <= ANTECEDENCIA_MIN * 60_000) {
+      ({ data, turno } = EscalaPlantao.plantaoAtual(env.turnos, fim));
+    }
+    await criarEscala(enfermeiroId, data, turno);
+  }
+
   const [linha] = await query<EscalaRow>(
     `UPDATE escalas e
         SET iniciado_em = COALESCE(e.iniciado_em, now())
@@ -57,6 +77,36 @@ export async function iniciarPlantaoAtual(
     [enfermeiroId, data, turno],
   );
   return linha ?? null;
+}
+
+/**
+ * Cria a escala do enfermeiro num plantão. A ala vem, nesta ordem:
+ * da lotação do cadastro, da ala do primeiro paciente dele ou da primeira ala do hospital.
+ * ON CONFLICT: se dois logins chegarem juntos, só um cria.
+ */
+async function criarEscala(
+  enfermeiroId: Uuid,
+  data: string,
+  turno: Turno,
+): Promise<void> {
+  await query(
+    `INSERT INTO escalas (enfermeiro_id, ala_id, data, turno)
+     SELECT x.id, x.ala_id, $2, $3
+       FROM (
+         SELECT e.id,
+                COALESCE(
+                  e.ala_id,
+                  (SELECT l.ala_id FROM pacientes p JOIN leitos l ON l.id = p.leito_id
+                    WHERE p.enfermeiro_id = e.id ORDER BY l.codigo LIMIT 1),
+                  (SELECT id FROM alas ORDER BY nome LIMIT 1)
+                ) AS ala_id
+           FROM enfermeiros e
+          WHERE e.id = $1 AND e.ativo
+       ) x
+      WHERE x.ala_id IS NOT NULL
+     ON CONFLICT (enfermeiro_id, data, turno) DO NOTHING`,
+    [enfermeiroId, data, turno],
+  );
 }
 
 /** Escala do usuário logado: a do token, ou (se ele logou sem escala) a do plantão atual. */
@@ -115,7 +165,8 @@ export async function garantirPlantaoAberto(
  */
 export async function encerrarPlantao(
   usuario: UsuarioToken,
-): Promise<EscalaRow> {
+  repassar = false,
+): Promise<EscalaRow & { repassadas: number }> {
   const escala = await exigirEscala(usuario);
 
   return transacao(async (client) => {
@@ -138,7 +189,10 @@ export async function encerrarPlantao(
       );
     }
 
-    await gravarRelatorio(client, linha, usuario);
-    return linha;
+    await gravarRelatorio(client, linha, usuario); // a "foto" fica com os horários originais
+    const repassadas = repassar
+      ? await repassarPendencias(client, linha, usuario)
+      : 0;
+    return { ...linha, repassadas };
   });
 }

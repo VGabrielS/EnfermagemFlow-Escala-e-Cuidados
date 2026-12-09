@@ -2,7 +2,6 @@ import { h } from "../utils/dom.js";
 import {
   closeShift,
   getState,
-  isChief,
   loadReports,
   reportsLoaded,
 } from "../store.js";
@@ -20,7 +19,7 @@ export function openShiftReportModal(): void {
   // plantão já encerrado: busca o relatório gravado (o modal se redesenha ao chegar)
   if (getState().shiftClosed && !reportsLoaded()) void loadReports();
   openModal({
-    size: "md",
+    size: "lg",
 
     render: () => {
       const state = getState();
@@ -54,16 +53,7 @@ export function openShiftReportModal(): void {
               : Button({
                   label: "✓ Encerrar plantão",
                   variant: "primary",
-                  onClick: async (event: Event) => {
-                    if (isChief()) {
-                      openCloseShiftConfirmModal();
-                      return;
-                    }
-
-                    const botao = event.currentTarget as HTMLButtonElement;
-                    botao.disabled = true;
-                    if (!(await closeShift())) botao.disabled = false;
-                  },
+                   onClick: () => openCloseShiftConfirmModal(),
                 }),
           ),
         ],
@@ -76,7 +66,7 @@ export function openShiftReportModal(): void {
 
 export function openSavedReportModal(report: ShiftReport): void {
   openModal({
-    size: "md",
+    size: "lg",
 
     render: () => ({
       title: `Relatório de ${formatDate(report.date)}`,
@@ -94,10 +84,14 @@ export function openSavedReportModal(report: ShiftReport): void {
   });
 }
 
-// Confirmação de encerramento (somente a chefe)
-
 function openCloseShiftConfirmModal(): void {
   closeModal();
+
+  // Pendências que entram no relatório de quem está encerrando
+  const pendentes = buildReport(getState()).cares.filter((c) => !c.done).length;
+
+  // Fica fora do render: o modal pode ser redesenhado
+  let repassar = pendentes > 0;
 
   openModal({
     size: "md",
@@ -111,6 +105,37 @@ function openCloseShiftConfirmModal(): void {
           {},
           "O seu plantão será encerrado. Depois disso você não poderá registrar nem concluir cuidados neste plantão. Cada enfermeiro encerra o próprio plantão.",
         ),
+
+        // Opção de repassar: só aparece quando há pendências
+        ...(pendentes > 0
+          ? [
+              h(
+                "label",
+                { class: "carry-option" },
+                h("input", {
+                  type: "checkbox",
+                  checked: repassar,
+                  onChange: (event: Event) => {
+                    repassar = (event.target as HTMLInputElement).checked;
+                  },
+                }),
+                h(
+                  "span",
+                  {},
+                  h(
+                    "strong",
+                    {},
+                    `Repassar ${pendentes} ${pendentes === 1 ? "pendência" : "pendências"} para o próximo plantão`,
+                  ),
+                  h(
+                    "small",
+                    {},
+                    "Elas aparecem para a próxima equipe no início do plantão, marcadas como repassadas, com o horário original. O relatório guarda tudo como estava agora.",
+                  ),
+                ),
+              ),
+            ]
+          : []),
 
         h(
           "div",
@@ -132,7 +157,7 @@ function openCloseShiftConfirmModal(): void {
               const botao = event.currentTarget as HTMLButtonElement;
               botao.disabled = true;
 
-              if (!(await closeShift())) {
+              if (!(await closeShift(repassar))) {
                 botao.disabled = false; // deu erro: continua na confirmação
                 return;
               }

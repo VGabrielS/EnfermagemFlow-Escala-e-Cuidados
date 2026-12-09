@@ -82,7 +82,7 @@ function ShiftProgress(cares: Care[], now: string): HTMLElement {
 
 // Seleção de ala
 
-function WardSelect(): HTMLElement {
+export function WardSelect(): HTMLElement {
   const { wards, ward } = getState();
 
   return h(

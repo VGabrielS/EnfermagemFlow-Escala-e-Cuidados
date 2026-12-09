@@ -24,6 +24,7 @@ export interface TarefaAPI {
   material_confirmado: boolean;
   concluida_em: string | null;
   concluida_por: Ref | null;
+  repassada_de: string | null;
   paciente: Ref;
   enfermeiro: Ref | null;
 }
@@ -228,10 +229,6 @@ const nomeCurto = (nome: string): string => {
     : `${partes[0][0]}. ${partes[partes.length - 1]}`;
 };
 
-// 68 -> "68 anos"; sem data de nascimento -> "idade não informada"
-export const ageLabel = (idade: number | null): string =>
-  idade == null ? "idade não informada" : `${idade} anos`;
-
 export function toPatient(p: PacienteAPI): Patient {
   return {
     id: p.id,
@@ -261,6 +258,9 @@ export function toCare(t: TarefaAPI): Care {
     priority: t.prioridade === "alta" ? "high" : "normal",
     completedAt: t.concluida_em ? hhmm(t.concluida_em) : null,
     completedBy: t.concluida_por?.nome ?? null,
+    carriedFrom: t.repassada_de
+      ? `${hhmm(t.repassada_de)} · ${ddmm(t.repassada_de)}`
+      : null,
   };
 }
 
@@ -303,6 +303,7 @@ export interface RelatorioAPI {
     concluida: boolean;
     diferenca_min: number;
   }[];
+  repassadas?: number;
 }
 
 export function toReport(r: RelatorioAPI): ShiftReport {
@@ -314,6 +315,7 @@ export function toReport(r: RelatorioAPI): ShiftReport {
     closedAt: hhmm(r.encerrado_em),
     beds: r.leitos,
     allWards: r.todas_alas,
+    carriedOver: r.repassadas ?? 0,
     cares: r.cuidados.map((c) => ({
       time: c.horario,
       bed: c.leito ?? "—",

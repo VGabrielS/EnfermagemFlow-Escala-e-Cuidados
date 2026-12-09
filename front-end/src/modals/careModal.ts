@@ -79,6 +79,26 @@ function CompletedNote(care: Care): HTMLDivElement {
   ) as HTMLDivElement;
 }
 
+// Faixa "Repassada do plantão anterior", com o prazo original
+
+function CarriedNote(care: Care): HTMLDivElement {
+  return h(
+    "div",
+    { class: "care-carried", role: "note" },
+    h("span", { class: "care-carried__icon", "aria-hidden": "true" }, "↪"),
+    h(
+      "div",
+      {},
+      h("p", { class: "care-carried__title" }, "Repassada do plantão anterior"),
+      h(
+        "p",
+        { class: "care-carried__meta" },
+        `Prazo original: ${care.carriedFrom}`,
+      ),
+    ),
+  ) as HTMLDivElement;
+}
+
 // Contagem regressiva
 
 function Countdown(care: Care, now: string, state: CareStatus): HTMLDivElement {
@@ -181,7 +201,9 @@ export function openCareModal(careId: string): void {
           ),
 
           // Contagem regressiva
+          // Veio do plantão anterior
 
+          ...(care.carriedFrom ? [CarriedNote(care)] : []),
           ...(done ? [] : [Countdown(care, now, state)]),
 
           // Alertas do paciente
@@ -204,7 +226,8 @@ export function openCareModal(careId: string): void {
                   onClick: async (event: Event) => {
                     const botao = event.currentTarget as HTMLButtonElement;
                     botao.disabled = true;
-                    if (!(await confirmMaterial(care.id))) botao.disabled = false;
+                    if (!(await confirmMaterial(care.id)))
+                      botao.disabled = false;
                   },
                 })
               : null,
@@ -227,12 +250,12 @@ export function openCareModal(careId: string): void {
                     onClick: async (event: Event) => {
                       const botao = event.currentTarget as HTMLButtonElement;
                       botao.disabled = true;
-                      if (!(await completeCare(care.id))) botao.disabled = false;
+                      if (!(await completeCare(care.id)))
+                        botao.disabled = false;
                     },
                   })
                 : null,
           }),
-
 
           // Confirmação: aparece depois de "Concluir cuidado"
 
@@ -246,6 +269,7 @@ export function openCareModal(careId: string): void {
 
             onClick: () => {
               closeModal();
+              
               openPatientModal(patient.id);
             },
           }),

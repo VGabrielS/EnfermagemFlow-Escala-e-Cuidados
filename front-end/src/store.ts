@@ -52,11 +52,12 @@ interface AppState {
   shiftClosed: boolean;
   reports: ShiftReport[];
   teamPage: number;
+  patientsPage: number;
 }
 
 type NewCare = Omit<
   Care,
-  "id" | "done" | "stepOneDone" | "completedAt" | "completedBy"
+  "id" | "done" | "stepOneDone" | "completedAt" | "completedBy" | "carriedFrom"
 >;
 // Configurações
 
@@ -104,6 +105,7 @@ const state: AppState = {
   reports: [],
 
   teamPage: 1,
+  patientsPage: 1,
 };
 
 document.documentElement.dataset.theme = state.theme;
@@ -281,12 +283,6 @@ export const getVisiblePatients = (): Patient[] =>
     ? state.patients
     : state.patients.filter((patient) => patient.nurse === state.user?.name);
 
-export const getVisibleCares = (): Care[] => {
-  const ids = new Set(getVisiblePatients().map((patient) => patient.id));
-
-  return state.cares.filter((care) => ids.has(care.patientId));
-};
-
 // Tela inicial (grade, lista, progresso e painéis): os visíveis, só da ala escolhida
 export const getScopedPatients = (): Patient[] =>
   state.ward
@@ -313,6 +309,7 @@ export function logout(): void {
   state.filter = "all";
   state.page = 1;
   state.teamPage = 1;
+  state.patientsPage = 1;
   alasRef = [];
   state.ward = null;
   state.shiftClosed = false;
@@ -346,7 +343,14 @@ export function setFilter(filter: Filter): void {
 // Filtro de ala da tela inicial (null = todas as alas)
 export function setWard(ward: string | null): void {
   state.ward = ward || null;
-  state.page = 1; // outra ala, outra lista: volta para a primeira página
+  state.page = 1;
+  state.patientsPage = 1;
+  emit();
+}
+
+// Paginação da tela Pacientes
+export function setPatientsPage(page: number): void {
+  state.patientsPage = Math.max(1, Math.floor(page));
   emit();
 }
 
@@ -459,12 +463,8 @@ function atualizarRelogio(): void {
 
   state.now = agora;
 
-  // Tela de login: só troca a hora, sem redesenhar (não apaga coren e senha)
-  if (!state.user) {
-    const hora = document.querySelector(".login__time");
-    if (hora) hora.textContent = agora;
-    return;
-  }
+  // Tela de login: não redesenha (ela tem relógio próprio e apagaria coren e senha)
+  if (!state.user) return;
 
   // Modais redesenham a cada emit; não apagar o que a pessoa está digitando.
   if (document.querySelector(".overlay")) return;
@@ -476,12 +476,12 @@ function atualizarRelogio(): void {
 
 let encerrando = false;
 
-export async function closeShift(): Promise<boolean> {
+export async function closeShift(repassar = false): Promise<boolean> {
   if (state.shiftClosed || !state.user || encerrando) return false;
 
   encerrando = true; // evita dois cliques seguidos (o segundo daria 409)
   const ok = await executar(() =>
-    api("/plantao/encerrar", { method: "PATCH" }),
+    api("/plantao/encerrar", { method: "PATCH", body: { repassar } }),
   );
   encerrando = false;
 

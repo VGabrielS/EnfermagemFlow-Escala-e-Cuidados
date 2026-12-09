@@ -5,36 +5,59 @@ import { Button } from "../components/button.js";
 import { closeModal, openModal } from "./modal.js";
 import { openPatientModal } from "./PatientModal.js";
 
-const stat = (label: string, value: number, late = false) =>
+import type { CareState } from "../utils/care.js";
+
+// Caixinha de número no topo, colorida pelo estado
+const stat = (label: string, value: number, tone: CareState | "total") =>
   h(
     "div",
-    { class: late ? "report-stat report-stat--late" : "report-stat" },
+    { class: `ward-stat ward-stat--${tone}` },
     h("span", {}, label),
     h("strong", {}, value),
   );
+
+// O estado mais grave entre os cuidados do leito (define a cor do leito)
+const GRAVIDADE: CareState[] = ["late", "warning", "pending", "done"];
+
+function piorEstado(states: CareState[]): CareState | null {
+  return GRAVIDADE.find((state) => states.includes(state)) ?? null;
+}
+
+const plural = (n: number, um: string, varios: string): string =>
+  `${n} ${n === 1 ? um : varios}`;
 
 export function openWardModal(ward: string): void {
   openModal({
     size: "lg",
 
     render: () => {
-      const { patients, cares, now } = getState();
+      const { patients, cares, now, shift } = getState();
 
       const beds = patients.filter((p) => p.ward === ward);
-      const wardCares = beds.flatMap((p) => caresOf(cares, p.id));
-      const late = wardCares.filter((c) => careState(c, now) === "late").length;
+      const states = beds
+        .flatMap((p) => caresOf(cares, p.id))
+        .map((c) => careState(c, now));
+      const count = (state: CareState) =>
+        states.filter((s) => s === state).length;
 
       return {
         title: ward,
 
         content: [
           h(
+            "p",
+            { class: "ward-subtitle" },
+            `Tarefas da ala no plantão atual · ${shift.name}, ${shift.window}`,
+          ),
+
+          h(
             "div",
-            { class: "report-stats" },
-            stat("Pacientes", beds.length),
-            stat("Pendentes", wardCares.filter((c) => !c.done).length),
-            stat("Concluídos", wardCares.filter((c) => c.done).length),
-            stat("Atrasados", late, true),
+            { class: "ward-stats" },
+            stat("Pacientes", beds.length, "total"),
+            stat("No prazo", count("pending"), "pending"),
+            stat("Atenção", count("warning"), "warning"),
+            stat("Atrasados", count("late"), "late"),
+            stat("Concluídos", count("done"), "done"),
           ),
 
           h("h3", { class: "report-title" }, "Leitos"),
@@ -43,11 +66,15 @@ export function openWardModal(ward: string): void {
             ? h(
                 "div",
                 {},
-                beds.map((p) =>
-                  h(
+                beds.map((p) => {
+                  const own = caresOf(cares, p.id);
+                  const pior = piorEstado(own.map((c) => careState(c, now)));
+                  const abertos = own.filter((c) => !c.done).length;
+
+                  return h(
                     "div",
-                    { class: "ward-row" },
-                    h("strong", {}, p.bed),
+                    { class: `ward-row${pior ? ` ward-row--${pior}` : ""}` },
+                    h("strong", { class: "ward-row__bed" }, p.bed),
                     h(
                       "div",
                       {},
@@ -55,7 +82,12 @@ export function openWardModal(ward: string): void {
                       h(
                         "small",
                         {},
-                        `${p.nurse || "Sem enfermeiro"} · ${caresOf(cares, p.id).filter((c) => !c.done).length} pendentes`,
+                        pior &&
+                          h("span", {
+                            class: `dot dot--${pior}`,
+                            "aria-hidden": "true",
+                          }),
+                        `${p.nurse || "Sem enfermeiro"} · ${plural(abertos, "pendente", "pendentes")}`,
                       ),
                     ),
                     Button({
@@ -68,8 +100,8 @@ export function openWardModal(ward: string): void {
                         );
                       },
                     }),
-                  ),
-                ),
+                  );
+                }),
               )
             : h("p", { class: "report-empty" }, "Nenhum paciente nesta ala."),
         ],

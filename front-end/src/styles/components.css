@@ -583,8 +583,8 @@ select.field__control:invalid {
 }
 
 .nurse-form button[type="submit"] {
-  background: #d71600;
-  border-color: #d71600;
+  background: var(--c-danger);
+  border-color: var(--c-danger);
   color: #fff;
   border-radius: 999px;
 }

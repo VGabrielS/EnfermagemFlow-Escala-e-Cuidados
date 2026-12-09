@@ -938,6 +938,7 @@
   border: 1px solid #8884;
   border-radius: 8px;
   overflow-x: auto;
+  background: var(--c-surface);
 }
 
 .team .btn--ghost {

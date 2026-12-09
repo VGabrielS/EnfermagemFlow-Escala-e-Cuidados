@@ -25,6 +25,7 @@ export interface ShiftReport {
   beds: string[];
   cares: ReportCare[];
   allWards?: boolean;
+  carriedOver?: number;
 }
 
 interface ReportSource {

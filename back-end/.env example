@@ -1,5 +1,0 @@
-PORT=3333
-DATABASE_URL=postgresql://postgres:%SUA_SENHA@localhost:5432/EnfermagemFlow
-JWT_SECRET=12345678
-FRONT_URL=http://localhost:5173
-TZ=America/Sao_Paulo

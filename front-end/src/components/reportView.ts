@@ -145,6 +145,15 @@ export function ReportView(report: ShiftReport, closed: boolean) {
       Stat("Atrasados", late, late ? "late" : ""),
     ),
 
+        // Pendências repassadas no encerramento
+    report.carriedOver
+      ? h(
+          "div",
+          { class: "rpt-carried", role: "status" },
+          `↪ ${report.carriedOver} ${report.carriedOver === 1 ? "pendência repassada" : "pendências repassadas"} ao próximo plantão`,
+        )
+      : null,
+
     // Pendências (passagem de plantão)
     open.length
       ? h(

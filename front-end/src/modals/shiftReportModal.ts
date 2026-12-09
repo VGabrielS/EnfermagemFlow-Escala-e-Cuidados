@@ -87,6 +87,12 @@ export function openSavedReportModal(report: ShiftReport): void {
 function openCloseShiftConfirmModal(): void {
   closeModal();
 
+  // Pendências que entram no relatório de quem está encerrando
+  const pendentes = buildReport(getState()).cares.filter((c) => !c.done).length;
+
+  // Fica fora do render: o modal pode ser redesenhado
+  let repassar = pendentes > 0;
+
   openModal({
     size: "md",
 
@@ -99,6 +105,37 @@ function openCloseShiftConfirmModal(): void {
           {},
           "O seu plantão será encerrado. Depois disso você não poderá registrar nem concluir cuidados neste plantão. Cada enfermeiro encerra o próprio plantão.",
         ),
+
+        // Opção de repassar: só aparece quando há pendências
+        ...(pendentes > 0
+          ? [
+              h(
+                "label",
+                { class: "carry-option" },
+                h("input", {
+                  type: "checkbox",
+                  checked: repassar,
+                  onChange: (event: Event) => {
+                    repassar = (event.target as HTMLInputElement).checked;
+                  },
+                }),
+                h(
+                  "span",
+                  {},
+                  h(
+                    "strong",
+                    {},
+                    `Repassar ${pendentes} ${pendentes === 1 ? "pendência" : "pendências"} para o próximo plantão`,
+                  ),
+                  h(
+                    "small",
+                    {},
+                    "Elas aparecem para a próxima equipe no início do plantão, marcadas como repassadas, com o horário original. O relatório guarda tudo como estava agora.",
+                  ),
+                ),
+              ),
+            ]
+          : []),
 
         h(
           "div",
@@ -120,7 +157,7 @@ function openCloseShiftConfirmModal(): void {
               const botao = event.currentTarget as HTMLButtonElement;
               botao.disabled = true;
 
-              if (!(await closeShift())) {
+              if (!(await closeShift(repassar))) {
                 botao.disabled = false; // deu erro: continua na confirmação
                 return;
               }

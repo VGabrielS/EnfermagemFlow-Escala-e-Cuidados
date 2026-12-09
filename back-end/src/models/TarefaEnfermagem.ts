@@ -1,8 +1,21 @@
-import { DadosTarefaInvalidosError, TarefaCanceladaError, TarefaJaConcluidaError } from './erros.js';
 import {
-  CATEGORIAS, Categoria, DadosTarefa, PRIORIDADES, Prioridade, Referencia,
-  STATUS_TAREFA, StatusTarefa, TarefaDTO, TarefaRow, Uuid,
-} from './tipos.js';
+  DadosTarefaInvalidosError,
+  TarefaCanceladaError,
+  TarefaJaConcluidaError,
+} from "./erros.js";
+import {
+  CATEGORIAS,
+  Categoria,
+  DadosTarefa,
+  PRIORIDADES,
+  Prioridade,
+  Referencia,
+  STATUS_TAREFA,
+  StatusTarefa,
+  TarefaDTO,
+  TarefaRow,
+  Uuid,
+} from "./tipos.js";
 
 export class TarefaEnfermagem {
   readonly id: Uuid;
@@ -11,6 +24,7 @@ export class TarefaEnfermagem {
   readonly prioridade: Prioridade;
   readonly procedimento: string | null;
   readonly horarioLimite: Date | null;
+  readonly repassadaDe: Date | null;
   readonly paciente: Referencia;
   readonly leito: { id: Uuid; codigo: string } | null;
   readonly ala: Referencia | null;
@@ -25,19 +39,28 @@ export class TarefaEnfermagem {
   private _concluidaPor: Referencia | null;
 
   constructor(dados: DadosTarefa) {
-    if (!dados.id) throw new DadosTarefaInvalidosError('O id da tarefa é obrigatório.');
-    if (!dados.tarefa?.trim()) throw new DadosTarefaInvalidosError('O nome da tarefa é obrigatório.');
+    if (!dados.id)
+      throw new DadosTarefaInvalidosError("O id da tarefa é obrigatório.");
+    if (!dados.tarefa?.trim())
+      throw new DadosTarefaInvalidosError("O nome da tarefa é obrigatório.");
     if (!CATEGORIAS.includes(dados.categoria)) {
-      throw new DadosTarefaInvalidosError(`Categoria inválida: ${dados.categoria}.`);
+      throw new DadosTarefaInvalidosError(
+        `Categoria inválida: ${dados.categoria}.`,
+      );
     }
     if (!PRIORIDADES.includes(dados.prioridade)) {
-      throw new DadosTarefaInvalidosError(`Prioridade inválida: ${dados.prioridade}.`);
+      throw new DadosTarefaInvalidosError(
+        `Prioridade inválida: ${dados.prioridade}.`,
+      );
     }
     if (!STATUS_TAREFA.includes(dados.status)) {
       throw new DadosTarefaInvalidosError(`Status inválido: ${dados.status}.`);
     }
-    if (dados.horarioLimite !== null && Number.isNaN(dados.horarioLimite.getTime())) {
-      throw new DadosTarefaInvalidosError('Horário limite inválido.');
+    if (
+      dados.horarioLimite !== null &&
+      Number.isNaN(dados.horarioLimite.getTime())
+    ) {
+      throw new DadosTarefaInvalidosError("Horário limite inválido.");
     }
 
     this.id = dados.id;
@@ -46,6 +69,7 @@ export class TarefaEnfermagem {
     this.prioridade = dados.prioridade;
     this.procedimento = dados.procedimento;
     this.horarioLimite = dados.horarioLimite;
+    this.repassadaDe = dados.repassadaDe ?? null;
     this.paciente = dados.paciente;
     this.leito = dados.leito;
     this.ala = dados.ala;
@@ -70,11 +94,21 @@ export class TarefaEnfermagem {
       status: row.status,
       materialConfirmado: row.material_confirmado,
       concluidaEm: row.concluida_em,
-      concluidaPor: row.concluida_por_id && row.concluida_por ? { id: row.concluida_por_id, nome: row.concluida_por } : null,
+      concluidaPor:
+        row.concluida_por_id && row.concluida_por
+          ? { id: row.concluida_por_id, nome: row.concluida_por }
+          : null,
+      repassadaDe: row.repassada_de,
       paciente: { id: row.paciente_id, nome: row.paciente },
-      leito: row.leito_id && row.leito ? { id: row.leito_id, codigo: row.leito } : null,
+      leito:
+        row.leito_id && row.leito
+          ? { id: row.leito_id, codigo: row.leito }
+          : null,
       ala: row.ala_id && row.ala ? { id: row.ala_id, nome: row.ala } : null,
-      enfermeiro: row.enfermeiro_id && row.enfermeiro ? { id: row.enfermeiro_id, nome: row.enfermeiro } : null,
+      enfermeiro:
+        row.enfermeiro_id && row.enfermeiro
+          ? { id: row.enfermeiro_id, nome: row.enfermeiro }
+          : null,
       criadoEm: row.created_at,
       atualizadoEm: row.updated_at,
     });
@@ -90,7 +124,7 @@ export class TarefaEnfermagem {
 
   /** Ainda precisa ser feita? (só "pendente") */
   get emAberto(): boolean {
-    return this._status === 'pendente';
+    return this._status === "pendente";
   }
 
   /** Etapa 1 do cuidado ("Separar o material"). Só vale para tarefa em aberto. */
@@ -103,7 +137,7 @@ export class TarefaEnfermagem {
   /** Etapa 2 ("Aplicar no paciente"). Concluir já implica material separado, como no front. */
   concluir(por: Referencia | null = null, quando: Date = new Date()): this {
     this.garantirEmAberto();
-    this._status = 'concluida';
+    this._status = "concluida";
     this._materialConfirmado = true;
     this._concluidaEm = quando;
     this._concluidaPor = por;
@@ -111,8 +145,8 @@ export class TarefaEnfermagem {
   }
 
   private garantirEmAberto(): void {
-    if (this._status === 'concluida') throw new TarefaJaConcluidaError(this.id);
-    if (this._status === 'cancelada') throw new TarefaCanceladaError(this.id);
+    if (this._status === "concluida") throw new TarefaJaConcluidaError(this.id);
+    if (this._status === "cancelada") throw new TarefaCanceladaError(this.id);
   }
 
   /**
@@ -127,7 +161,9 @@ export class TarefaEnfermagem {
   /** Minutos até o prazo (negativo = atrasada). null se não houver prazo ou se já foi fechada. */
   minutosParaPrazo(agora: Date = new Date()): number | null {
     if (!this.emAberto || this.horarioLimite === null) return null;
-    return Math.round((this.horarioLimite.getTime() - agora.getTime()) / 60_000);
+    return Math.round(
+      (this.horarioLimite.getTime() - agora.getTime()) / 60_000,
+    );
   }
 
   toDTO(agora: Date = new Date()): TarefaDTO {
@@ -142,6 +178,7 @@ export class TarefaEnfermagem {
       material_confirmado: this._materialConfirmado,
       concluida_em: this._concluidaEm?.toISOString() ?? null,
       concluida_por: this._concluidaPor,
+      repassada_de: this.repassadaDe?.toISOString() ?? null,
       atrasada: this.estaAtrasada(agora),
       minutos_para_prazo: this.minutosParaPrazo(agora),
       paciente: this.paciente,

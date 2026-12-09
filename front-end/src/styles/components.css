@@ -783,10 +783,19 @@ select.field__control:invalid {
   font-size: 1.5rem;
 }
 
-.rpt-stat--done { border-top-color: var(--c-success-solid); }
-.rpt-stat--pending { border-top-color: var(--c-info); }
-.rpt-stat--late { border-top-color: var(--c-danger); background: var(--c-danger-bg); }
-.rpt-stat--late strong { color: var(--c-danger); }
+.rpt-stat--done {
+  border-top-color: var(--c-success-solid);
+}
+.rpt-stat--pending {
+  border-top-color: var(--c-info);
+}
+.rpt-stat--late {
+  border-top-color: var(--c-danger);
+  background: var(--c-danger-bg);
+}
+.rpt-stat--late strong {
+  color: var(--c-danger);
+}
 
 .rpt-title {
   display: flex;
@@ -820,10 +829,18 @@ select.field__control:invalid {
   border-left: 3px solid transparent;
 }
 
-.rpt-row--late { border-left-color: var(--c-danger); }
-.rpt-row--warning { border-left-color: var(--c-warning); }
-.rpt-row--pending { border-left-color: var(--c-info); }
-.rpt-row--done { border-left-color: var(--c-success-solid); }
+.rpt-row--late {
+  border-left-color: var(--c-danger);
+}
+.rpt-row--warning {
+  border-left-color: var(--c-warning);
+}
+.rpt-row--pending {
+  border-left-color: var(--c-info);
+}
+.rpt-row--done {
+  border-left-color: var(--c-success-solid);
+}
 
 .rpt-row__time {
   font-weight: 700;
@@ -862,10 +879,22 @@ select.field__control:invalid {
   border-radius: 999px;
 }
 
-.rpt-pill--late { color: var(--c-danger); background: var(--c-danger-bg); }
-.rpt-pill--warning { color: var(--c-warning-text); background: var(--c-warning-bg); }
-.rpt-pill--pending { color: var(--c-info); background: var(--c-info-bg); }
-.rpt-pill--done { color: var(--c-success-text); background: var(--c-success-bg); }
+.rpt-pill--late {
+  color: var(--c-danger);
+  background: var(--c-danger-bg);
+}
+.rpt-pill--warning {
+  color: var(--c-warning-text);
+  background: var(--c-warning-bg);
+}
+.rpt-pill--pending {
+  color: var(--c-info);
+  background: var(--c-info-bg);
+}
+.rpt-pill--done {
+  color: var(--c-success-text);
+  background: var(--c-success-bg);
+}
 
 .rpt-more > summary,
 .rpt-done > summary {
@@ -898,8 +927,59 @@ select.field__control:invalid {
 }
 
 @media (max-width: 640px) {
-  .rpt-stats { grid-template-columns: repeat(2, 1fr); }
-  .rpt-row { grid-template-columns: 3rem 1fr auto; }
-  .rpt-row__bed { grid-column: 2; grid-row: 1; }
-  .rpt-row__info { grid-column: 1 / -1; }
+  .rpt-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .rpt-row {
+    grid-template-columns: 3rem 1fr auto;
+  }
+  .rpt-row__bed {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .rpt-row__info {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Encerrar plantão: opção de repassar as pendências */
+.carry-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: var(--c-info-bg);
+  border: 1px solid var(--c-info);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.carry-option input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--c-info);
+}
+
+.carry-option span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.carry-option small {
+  font-size: 12px;
+  color: var(--c-muted);
+}
+
+/* Relatório: aviso de pendências repassadas */
+.rpt-carried {
+  margin-top: 16px;
+  padding: 10px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-info);
+  background: var(--c-info-bg);
+  border-radius: 10px;
 }

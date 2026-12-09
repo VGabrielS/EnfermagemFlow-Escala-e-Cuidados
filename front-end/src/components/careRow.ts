@@ -19,13 +19,16 @@ export function CareRow(
   const state = careState(care, now);
 
   // Atrasado e atenção mostram o prazo junto do responsável
-  const meta =
+  const status =
     state === "late"
       ? `Atrasado · ${care.responsible}`
       : state === "warning"
         ? `Atenção: ${dueLabel(care, now)} · ${care.responsible}`
         : care.responsible;
 
+  // Veio do plantão anterior: avisa antes
+  const meta =
+    care.carriedFrom && state !== "done" ? `↪ Repassada · ${status}` : status;
   const checkClass = `check check--${state}${compact ? " check--sm" : ""}`;
 
   const check = onOpen

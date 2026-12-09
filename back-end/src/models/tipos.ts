@@ -1,17 +1,24 @@
 // Os valores abaixo precisam ser IDÊNTICOS aos ENUMs do schema.sql.
-export const CATEGORIAS = ['medicacao', 'sinais_vitais', 'curativo', 'mobilizacao', 'exames', 'outros'] as const; // categoria_enum
+export const CATEGORIAS = [
+  "medicacao",
+  "sinais_vitais",
+  "curativo",
+  "mobilizacao",
+  "exames",
+  "outros",
+] as const; // categoria_enum
 export type Categoria = (typeof CATEGORIAS)[number];
 
-export const PRIORIDADES = ['normal', 'alta'] as const; // prioridade_enum
+export const PRIORIDADES = ["normal", "alta"] as const; // prioridade_enum
 export type Prioridade = (typeof PRIORIDADES)[number];
 
-export const STATUS_TAREFA = ['pendente', 'concluida', 'cancelada'] as const; // status_tarefa_enum
+export const STATUS_TAREFA = ["pendente", "concluida", "cancelada"] as const; // status_tarefa_enum
 export type StatusTarefa = (typeof STATUS_TAREFA)[number];
 
-export const TURNOS = ['diurno', 'noturno'] as const; // turno_enum (plantões de 12h)
+export const TURNOS = ["diurno", "noturno"] as const; // turno_enum (plantões de 12h)
 export type Turno = (typeof TURNOS)[number];
 
-export const CARGOS = ['enfermeiro', 'chefe'] as const; // cargo_enum
+export const CARGOS = ["enfermeiro", "chefe"] as const; // cargo_enum
 export type Cargo = (typeof CARGOS)[number];
 
 export type Uuid = string;
@@ -46,6 +53,7 @@ export interface TarefaRow {
   concluida_em: Date | null;
   concluida_por_id: Uuid | null;
   concluida_por: string | null;
+  repassada_de: Date | null;
   paciente_id: Uuid;
   paciente: string;
   leito_id: Uuid | null; // LEFT JOIN: paciente pode estar sem leito
@@ -69,6 +77,7 @@ export interface DadosTarefa {
   materialConfirmado: boolean;
   concluidaEm: Date | null;
   concluidaPor: Referencia | null;
+  repassadaDe?: Date | null;
   paciente: Referencia;
   leito: { id: Uuid; codigo: string } | null;
   ala: Referencia | null;
@@ -86,10 +95,11 @@ export interface TarefaDTO {
   procedimento: string | null;
   horario_limite: string | null; // ISO 8601
   status: StatusTarefa;
-  material_confirmado: boolean;  // etapa 1 do cuidado: "Separar o material"
+  material_confirmado: boolean; // etapa 1 do cuidado: "Separar o material"
   concluida_em: string | null;
   concluida_por: Referencia | null;
-  atrasada: boolean;             // calculado, não existe no banco
+  repassada_de: string | null;
+  atrasada: boolean; // calculado, não existe no banco
   minutos_para_prazo: number | null; // negativo = atrasada há X min; null = sem prazo ou já fechada
   paciente: Referencia;
   leito: { id: Uuid; codigo: string } | null;

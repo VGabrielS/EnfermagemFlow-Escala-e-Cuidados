@@ -449,76 +449,6 @@ select.field__control:invalid {
   padding: 22px 24px 24px;
 }
 
-.report-subtitle {
-  margin: 0 0 12px;
-}
-
-.report-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.report-stat {
-  display: flex;
-  flex-direction: column;
-  min-width: 80px;
-  padding: 8px 10px;
-  border: 1px solid #d9dde3;
-  border-radius: 8px;
-}
-
-.report-stat span {
-  font-size: 0.75rem;
-  color: #555;
-}
-.report-stat strong {
-  font-size: 1.4rem;
-}
-.report-stat--late strong {
-  color: #c62828;
-}
-
-.report-title {
-  margin: 16px 0 4px;
-  font-size: 1rem;
-}
-
-.report-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.report-item {
-  display: grid;
-  grid-template-columns: 48px 36px 1fr;
-  gap: 8px;
-  padding: 10px 0;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.report-item__time {
-  font-weight: 700;
-}
-.report-item__info {
-  display: flex;
-  flex-direction: column;
-}
-.report-item__info small {
-  color: #666;
-}
-.report-item__responsible {
-  font-size: 0.8rem;
-  color: #555;
-}
-
-.report-item--late .report-item__time,
-.report-item--late .report-item__bed,
-.report-item--late small {
-  color: #c62828;
-}
-
 .report-actions {
   display: flex;
   justify-content: flex-end;
@@ -587,20 +517,6 @@ select.field__control:invalid {
 .history-form__actions {
   display: flex;
   gap: 8px;
-}
-
-.report-done {
-  display: grid;
-  grid-template-columns: 3.5rem 3rem 1fr auto;
-  gap: 0.75rem;
-  align-items: center;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid #8884;
-}
-
-.report-done__time,
-.report-done small {
-  opacity: 0.7;
 }
 
 .ward-row {

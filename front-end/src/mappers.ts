@@ -228,10 +228,6 @@ const nomeCurto = (nome: string): string => {
     : `${partes[0][0]}. ${partes[partes.length - 1]}`;
 };
 
-// 68 -> "68 anos"; sem data de nascimento -> "idade não informada"
-export const ageLabel = (idade: number | null): string =>
-  idade == null ? "idade não informada" : `${idade} anos`;
-
 export function toPatient(p: PacienteAPI): Patient {
   return {
     id: p.id,

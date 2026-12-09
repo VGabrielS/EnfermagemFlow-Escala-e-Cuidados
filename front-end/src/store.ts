@@ -283,11 +283,6 @@ export const getVisiblePatients = (): Patient[] =>
     ? state.patients
     : state.patients.filter((patient) => patient.nurse === state.user?.name);
 
-export const getVisibleCares = (): Care[] => {
-  const ids = new Set(getVisiblePatients().map((patient) => patient.id));
-
-  return state.cares.filter((care) => ids.has(care.patientId));
-};
 
 // Tela inicial (grade, lista, progresso e painéis): os visíveis, só da ala escolhida
 export const getScopedPatients = (): Patient[] =>
@@ -468,13 +463,6 @@ function atualizarRelogio(): void {
   if (agora === state.now) return;
 
   state.now = agora;
-
-  // Tela de login: só troca a hora, sem redesenhar (não apaga coren e senha)
-  if (!state.user) {
-    const hora = document.querySelector(".login__time");
-    if (hora) hora.textContent = agora;
-    return;
-  }
 
   // Modais redesenham a cada emit; não apagar o que a pessoa está digitando.
   if (document.querySelector(".overlay")) return;

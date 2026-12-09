@@ -84,8 +84,6 @@ export function openSavedReportModal(report: ShiftReport): void {
   });
 }
 
-// Confirmação de encerramento (somente a chefe)
-
 function openCloseShiftConfirmModal(): void {
   closeModal();
 

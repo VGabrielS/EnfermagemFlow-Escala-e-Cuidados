@@ -5,7 +5,7 @@
   export type TipoRegistro = (typeof TIPOS_REGISTRO)[number];
 
   // Tipos que o enfermeiro pode criar pelo POST. "cuidado_concluido" nasce ao concluir uma tarefa.
-  export const TIPOS_REGISTRO_MANUAL = ['evolucao', 'intercorrencia'] as const satisfies readonly TipoRegistro[];
+  export const TIPOS_REGISTRO_MANUAL = ['evolucao', 'intercorrencia', 'observacao'] as const satisfies readonly TipoRegistro[];
   export type TipoRegistroManual = (typeof TIPOS_REGISTRO_MANUAL)[number];
 
   /** Uma medicação prescrita, com horários já formatados ("20:00"). */

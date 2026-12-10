@@ -8,7 +8,7 @@ const router = Router();
 
 router.get('/', rota(getPacientes));                     // "Meus pacientes" do enfermeiro logado
 router.get('/:id/registros', rota(getRegistros));        // histórico do paciente
-router.post('/:id/registros', exigirPlantaoAberto, rota(postRegistro));       // nova evolução / intercorrência
+router.post('/:id/registros', exigirPlantaoAberto, rota(postRegistro)); // nova evolução, intercorrência
 router.patch('/:id', permitirCargos('chefe'), rota(patchPaciente)); // trocar responsável (só chefe)
 
 export default router;

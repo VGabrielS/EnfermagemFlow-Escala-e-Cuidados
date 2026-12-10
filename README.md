@@ -228,4 +228,4 @@ Exemplo: o chefe da ala 2 é `100010`. Ao rodar, o seed mostra (NOTICE) quem est
 
 ## LGPD
 
-Use apenas dados fictícios de pacientes. O seed é só para demonstração. Nunca envie o arquivo `.env` ao repositório.
+Use apenas dados fictícios de pacientes. O seed é só para demonstração. Nunca envie o arquivo `.env` ao repositório

@@ -33,7 +33,12 @@ interface SheetTabProps {
 interface HistoryTabProps {
   patient: Patient;
   entries: HistoryEntry[];
+  visible: number;
+  onMore: () => void;
 }
+
+// Histórico longo: mostra os mais recentes e libera mais a cada clique
+const HISTORICO_POR_VEZ = 10;
 
 // Componentes auxiliares
 
@@ -164,7 +169,14 @@ function HistoryItem(entry: HistoryEntry): HTMLDivElement {
 
 // Aba: Histórico
 
-function HistoryTab({ patient, entries }: HistoryTabProps): Node[] {
+function HistoryTab({
+  patient,
+  entries,
+  visible,
+  onMore,
+}: HistoryTabProps): Node[] {
+  const shown = entries.slice(0, visible);
+  const remaining = entries.length - shown.length;
   const onSubmit = async (event: SubmitEvent): Promise<void> => {
     event.preventDefault();
 
@@ -222,11 +234,25 @@ function HistoryTab({ patient, entries }: HistoryTabProps): Node[] {
     h(
       "p",
       { class: "muted-s" },
-      `${entries.length} ${entries.length === 1 ? "registro" : "registros"}`,
+      remaining > 0
+        ? `Mostrando ${shown.length} de ${entries.length} registros`
+        : `${entries.length} ${entries.length === 1 ? "registro" : "registros"}`,
     ),
 
-    h("div", {}, entries.map(HistoryItem)),
-  ];
+    h("div", {}, shown.map(HistoryItem)),
+
+    remaining > 0
+      ? h(
+          "div",
+          { class: "history-more" },
+          Button({
+            label: `Ver mais (${Math.min(HISTORICO_POR_VEZ, remaining)} de ${remaining} restantes)`,
+            variant: "outline",
+            onClick: onMore,
+          }),
+        )
+      : null,
+  ].filter((node): node is HTMLElement => node !== null);
 }
 
 // Modal do paciente
@@ -237,6 +263,7 @@ export function openPatientModal(
   onBack?: () => void,
 ): void {
   let tab: PatientTab = initialTab;
+  let visible = HISTORICO_POR_VEZ;
 
   // busca o histórico só deste paciente; ao chegar, o modal se redesenha
   if (!historyLoaded(patientId)) void loadHistory(patientId);
@@ -322,7 +349,15 @@ export function openPatientModal(
                 now,
               })
             : historyLoaded(patientId)
-              ? HistoryTab({ patient, entries })
+              ? HistoryTab({
+                  patient,
+                  entries,
+                  visible,
+                  onMore: () => {
+                    visible += HISTORICO_POR_VEZ;
+                    refresh();
+                  },
+                })
               : [h("p", { class: "report-empty" }, "Carregando histórico…")]),
         ],
       };

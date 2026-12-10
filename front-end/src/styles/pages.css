@@ -749,6 +749,13 @@
   font-size: 15px;
 }
 
+.history-more {
+  display: flex;
+  justify-content: center;
+  padding-top: 16px;
+  border-top: 1px solid var(--c-divider);
+}
+
 /* Modals: new care form */
 .form-row {
   display: grid;

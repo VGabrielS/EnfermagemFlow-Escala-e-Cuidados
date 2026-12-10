@@ -26,7 +26,6 @@ export function setToken(token: string | null): void {
     if (token) sessionStorage.setItem(TOKEN_KEY, token);
     else sessionStorage.removeItem(TOKEN_KEY);
   } catch {
-    /* sem sessionStorage: segue sem guardar */
   }
 }
 

@@ -620,8 +620,8 @@ export function assignNurse(patientId: string, name: string): Promise<boolean> {
 }
 // Atualização automática (polling)
 
-const INTERVALO = 30_000; // cuidados e plantão: a cada 30 s
-const LIMPAR_HISTORICO_A_CADA = 4; // históricos guardados: refeitos a cada 2 min
+const INTERVALO = 30_000;
+const LIMPAR_HISTORICO_A_CADA = 4;
 
 let atualizacao: number | undefined;
 let voltas = 0;

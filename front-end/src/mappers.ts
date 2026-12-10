@@ -133,7 +133,6 @@ function montarPlantao(turno: "diurno" | "noturno", data: string): Shift {
   );
   const fim = new Date(inicio.getTime() + 12 * 60 * 60 * 1000);
 
-  // Meio-dia evita que o fuso "vire o dia" ao formatar a data
   const referencia = new Date(`${data}T12:00:00${OFFSET}`);
 
   return {

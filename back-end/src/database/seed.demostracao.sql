@@ -9,9 +9,10 @@
 --       - a dupla de plantão agora (equipe A do turno) fica com 5 leitos cada (leitos 01 a 10)
 --       - cada um dos outros 6 enfermeiros da ala fica com 1 leito (leitos 11 a 16),
 --         com cuidados no plantão atual, para que qualquer login tenha dados na tela
---   * Escala 12x36 dos últimos 7 dias, do plantão atual e dos próximos 2 dias
+--   * Escala 12x36 dos últimos 7 dias, do plantão atual e dos PRÓXIMOS 7 DIAS
 --   * Cuidados variados (horários, procedimentos e prioridades diferentes por paciente)
---     em todos os plantões da semana, com histórico (evoluções, intercorrências, cuidados concluídos)
+--     em todos os plantões: 7 dias para trás (com histórico) e 7 dias para a frente (pendentes),
+--     então qualquer login nos próximos 7 dias encontra cuidados no plantão em andamento
 --   * Algumas tarefas canceladas (fora do percentual do plantão, como no back-end)
 --   * Casos de cadastro: Coren 100090 com senha provisória (trocar_senha = true) e
 --     Coren 100091 desativado (ativo = false), que recebe "acesso desativado" no login
@@ -326,8 +327,8 @@ BEGIN
     CREATE TEMP TABLE IF NOT EXISTS g_turnos (d date, turno turno_enum, ini timestamptz, fim timestamptz, atual boolean, passado boolean) ON COMMIT DROP;
     TRUNCATE g_equipe, g_pac, g_turnos;
 
-    -- ---------- plantões: 7 dias para trás, o atual e 2 dias para a frente
-    FOR k IN -7..2 LOOP
+    -- ---------- plantões: 7 dias para trás, o atual e 7 dias para a frente
+    FOR k IN -7..7 LOOP
         v_d := v_data + k;
         FOREACH v_tn IN ARRAY ARRAY['diurno','noturno']::turno_enum[] LOOP
             v_ini := (v_d + CASE WHEN v_tn = 'diurno' THEN time '07:00' ELSE time '19:00' END) AT TIME ZONE TZ;
@@ -442,8 +443,8 @@ BEGIN
             ORDER BY ge.pos OFFSET (gp.slot - 11) LIMIT 1)
       FROM g_pac gp WHERE gp.id = pa.id AND gp.slot > 10;
 
-    -- ---------- cuidados de cada plantão (passados e o atual; futuros ficam vazios)
-    FOR s IN SELECT * FROM g_turnos WHERE ini <= now() ORDER BY ini LOOP
+    -- ---------- cuidados de cada plantão (passados, o atual e os próximos 7 dias)
+    FOR s IN SELECT * FROM g_turnos ORDER BY ini LOOP
         FOR p IN SELECT * FROM g_pac LOOP
             -- dupla de plantão nesta ala: leitos ímpares com o 1º, pares com o 2º
             SELECT array_agg(ge.id ORDER BY ge.pos) INTO v_duty FROM g_equipe ge
@@ -451,8 +452,8 @@ BEGIN
                AND right(ge.eq, 1) = CASE WHEN (s.d - v_data) % 2 = 0 THEN 'A' ELSE 'B' END;
             v_resp  := v_duty[1 + ((p.slot - 1) % 2)];
             v_outro := v_duty[1 + (p.slot % 2)];
-            -- plantão atual, leitos 11-16: os cuidados ficam com o enfermeiro responsável pelo leito
-            IF s.ini = (SELECT ini FROM g_turnos WHERE atual) AND p.slot > 10 THEN
+            -- plantão atual e futuros: os cuidados ficam com o enfermeiro responsável pelo leito
+            IF s.ini >= (SELECT ini FROM g_turnos WHERE atual) THEN
                 SELECT enfermeiro_id INTO v_resp FROM pacientes WHERE id = p.id;
                 v_outro := v_resp;
             END IF;
@@ -505,9 +506,9 @@ BEGIN
                 VALUES (t.titulo, t.categoria,
                         CASE WHEN t.alta OR random() < 0.08 THEN 'alta' ELSE 'normal' END::prioridade_enum,
                         t.procedimento, v_ts, v_status,
-                        v_status = 'concluida' OR (v_ts > now() AND random() < 0.2),
+                        v_status = 'concluida' OR (s.atual AND v_ts > now() AND random() < 0.2),
                         p.id, v_resp, v_conc, v_por, v_rep,
-                        s.ini - interval '30 minutes', COALESCE(v_conc, s.ini))
+                        least(now(), s.ini - interval '30 minutes'), least(now(), COALESCE(v_conc, s.ini)))
                 RETURNING id INTO v_tar_id;
 
                 IF v_status = 'concluida' THEN
@@ -613,8 +614,8 @@ BEGIN
                         WHERE gx.atual AND tf.enfermeiro_id = ge.id
                           AND COALESCE(tf.repassada_de, tf.horario_limite) >= gx.ini
                           AND COALESCE(tf.repassada_de, tf.horario_limite) <  gx.fim);
-    RAISE NOTICE E'Plantão atual: % de %. Senha de todos: 123456. Chefe: 100001.\nEnfermeiros de plantão agora:%\nEnfermeiros sem cuidados no plantão atual: %',
-        v_turno, to_char(v_data, 'DD/MM/YYYY'), v_lista, n;
+    RAISE NOTICE E'Plantão atual: % de %. Senha de todos: 123456. Chefe: 100001.\nEnfermeiros de plantão agora:%\nEnfermeiros sem cuidados no plantão atual: %\nCuidados gerados até o plantão noturno de % (7 dias).',
+        v_turno, to_char(v_data, 'DD/MM/YYYY'), v_lista, n, to_char(v_data + 7, 'DD/MM/YYYY');
 END $$;
 
 COMMIT;
